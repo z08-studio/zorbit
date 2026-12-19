@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>zOrbit · 使用指南</title>
+<style>
+:root{color-scheme:light;--paper:#f7f5ee;--ink:#132436;--sub:#4f5d66;--line:#d9d8d2;--warm:#a54420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+main,header,footer{width:min(1060px,90%);margin:auto}
+header,footer,.identity,.row,.controls,nav{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{padding:24px 0;border-bottom:1px solid var(--line)}
+.identity{font-size:24px;font-weight:660;letter-spacing:-.8px;gap:10px}
+.identity img{width:46px;height:46px;margin-left:-4px}
+nav{gap:26px}
+a{color:inherit;text-underline-offset:4px}
+nav a{font-size:14px;text-decoration:none}
+a:hover{color:var(--warm);text-decoration:underline}
+section{padding:52px 0;border-bottom:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(415px,1.1fr);align-items:center;gap:32px;padding:60px 0 56px}
+.eyebrow,figcaption,.footnote,footer{font-size:13px;color:var(--sub)}
+.eyebrow{font-weight:600;display:flex;align-items:center;gap:9px;letter-spacing:.6px}
+.eyebrow:before{content:"";width:9px;height:9px;background:#de6132;border-radius:50%}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(46px,5.8vw,72px);letter-spacing:-.05em;line-height:1.2;font-weight:650;margin:20px 0}
+h2{font-size:clamp(24px,3.2vw,32px);line-height:1.35;letter-spacing:-.04em;font-weight:620}
+h3{font-size:17px;font-weight:600;margin:0 0 6px}
+p{max-width:43em;color:var(--sub)}
+.lead{font-size:18px;max-width:24em;margin:0 0 26px}
+kbd{display:inline-block;font:500 .92em/1.55 -apple-system,BlinkMacSystemFont,sans-serif;background:#fffdf9;border:1px solid #cecdc7;box-shadow:0 1px 0 #c7c5bd;border-radius:6px;padding:0 .45em;color:var(--ink);vertical-align:baseline;white-space:nowrap}
+.plate{position:relative;width:min(380px,100%);aspect-ratio:1;margin:0 auto 26px;filter:drop-shadow(0 13px 17px #18222c2c)}
+.plate img{display:block;width:100%;height:auto}
+.plate [hidden]{display:none}
+.controls{justify-content:center;gap:5px;flex-wrap:wrap}
+button{color:var(--sub);padding:7px 10px;font:500 13px -apple-system,BlinkMacSystemFont,sans-serif;line-height:1.4;border:0;border-radius:9px;background:transparent;cursor:pointer;white-space:nowrap;min-width:48px}
+button:hover{background:#eae7dd}
+button[aria-pressed=true]{background:var(--ink);color:white}
+:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+figcaption{margin:10px auto 0;text-align:center;line-height:1.6}
+.keys,.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 54px;margin-top:30px}
+.steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.steps p,.keys p{font-size:15px}
+#order .steps img{display:block;width:min(100%,274px);height:auto;margin:0 auto 20px;filter:drop-shadow(0 8px 10px #18222c22)}
+#order .steps h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#order .steps small{font-size:14px;font-weight:500;color:var(--warm);font-variant-numeric:tabular-nums}
+#order .steps>div{break-inside:avoid}
+.num{font:500 13px ui-monospace,monospace;color:var(--warm);margin-right:9px}
+.movie{overflow:hidden;margin-top:23px;background:#19394d;border-radius:15px;aspect-ratio:8/5}
+video{display:block;width:100%;height:100%;outline-offset:-4px}
+.row{gap:14px;flex-wrap:wrap}
+.row a{font-size:14px}
+.more{margin-top:20px}
+details{padding:17px 0;border-bottom:1px solid var(--line)}
+details:last-child{border:0;padding-bottom:0}
+summary{font-weight:580;cursor:pointer}
+details p{margin:10px 0 0 18px;font-size:15px}
+footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
+@media(max-width:880px){
+ .hero{grid-template-columns:1fr 1.2fr;gap:24px}
+ .controls{gap:3px;max-width:286px;margin:auto}
+ .controls button{min-width:58px}
+ button{padding:6px}
+ .lead{font-size:16px}
+ .steps{gap:24px}
+}
+@media(max-width:680px){
+ header{padding:15px 0}
+ nav{gap:15px}
+ nav a{font-size:13px}
+ .identity{font-size:21px}
+ .identity img{width:38px;height:38px}
+ section,.hero{padding:32px 0}
+ .hero,.keys,.steps{grid-template-columns:1fr}
+ h1{font-size:46px;margin:14px 0 18px}
+ .lead{margin-bottom:18px}
+ .plate{width:min(330px,94%);margin-top:10px}
+ .steps,.keys{gap:18px;margin-top:20px}
+ #order .steps{gap:32px}
+ #order .steps img{width:min(80%,245px)}
+ .footnote{max-width:32em}
+ .movie{border-radius:10px}
+}
+@media(max-width:380px){nav{gap:9px}.controls{max-width:270px;margin:auto}}
+@media print{.movie,nav,button,section#demo{display:none}body{background:white}section,figure{break-inside:avoid}details>*{display:block}}
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="identity"><img src="../Design/Proofs/Icon.png" alt="">zOrbit</div>
+  <nav aria-label="使用指南"><a href="#start">安装</a><a href="#keys">操作</a><a href="#order">排序</a><a href="#help">设置</a></nav>
+</header>
+<main>
+<section class="hero" aria-labelledby="headline">
+  <div>
+    <div class="eyebrow">使用指南　/　macOS 14 及以上</div>
+    <h1 id="headline">轻按切回，<br>按住选择。</h1>
+    <p class="lead">轻按 <kbd>⌥</kbd> <kbd>Tab</kbd>，回到上一个应用。<br>按下后保持 <kbd>⌥</kbd> 不放，圆盘就会出现。<br>再按 Tab，逐格选择。</p>
+    <p>顺着光找到图标，松开 Option 键确认。<br>想留在原处，按 <kbd>Esc</kbd> 取消。</p>
+  </div>
+  <figure>
+    <div class="plate">
+      <img src="../Design/Proofs/Morning.png" alt="清晨，薄雾中的橘日，选中 Safari" hidden>
+      <img src="../Design/Proofs/Noon.png" alt="正午，浅蓝天色，选中 Safari" hidden>
+      <img src="../Design/Proofs/Dusk.png" alt="暮色，朱红夕阳沉入远山，选中 Safari">
+      <img src="../Design/Proofs/Midnight.png" alt="深夜，靛蓝色山谷，选中 Safari" hidden>
+      <img src="../Design/Proofs/Next.png" alt="傍晚同一幅画，亮边转向三点钟的 zTodo" hidden>
+      <img src="../Design/Proofs/Tomorrow.png" alt="第二天同一时间，夕阳倒映在水面，选中 Safari" hidden>
+      <img src="../Design/Proofs/Eclipse.png" alt="第三天同一时间，日蚀构图，选中 Safari" hidden>
+    </div>
+    <div class="controls" role="group" aria-label="比较不同时间、应用与日期的渲染样张">
+      <button aria-pressed="false" data-caption="06:52 · Safari　晨雾里的远山">清晨</button>
+      <button aria-pressed="false" data-caption="12:32 · Safari　太阳升高，山影变浅">正午</button>
+      <button aria-pressed="true" data-caption="18:40 · Safari　两点钟方向的短弧指向 Safari">暮色</button>
+      <button aria-pressed="false" data-caption="23:35 · Safari　山形不变，夜色渐深">深夜</button>
+      <button aria-pressed="false" data-caption="18:40 · zTodo　同一天，选中右侧的 zTodo">换应用</button>
+      <button aria-pressed="false" data-caption="次日 18:40 · Safari　换一幅水面落日">第二天</button>
+      <button aria-pressed="false" data-caption="第三天 18:40 · Safari　日蚀与细弧">第三天</button>
+    </div>
+    <figcaption aria-live="polite">18:40 · Safari　两点钟方向的短弧指向 Safari</figcaption>
+  </figure>
+</section>
+<section id="start">
+  <h2>第一次打开</h2>
+  <div class="steps">
+    <div><h3><span class="num">01</span>安装</h3><p>打开 DMG，把 zOrbit 拖进 Applications（应用程序）。推出磁盘映像，从应用程序文件夹启动。</p></div>
+    <div><h3><span class="num">02</span>试用圆盘</h3><p>打开两个常用应用。在首次设置里点「试用圆盘」，用鼠标点选图标，或用 Tab 浏览、回车确认。</p></div>
+    <div><h3><span class="num">03</span>找到菜单栏</h3><p>关闭设置后，zOrbit 留在屏幕顶部的菜单栏。点击带小圆点的轨道图标，可以打开圆盘、暂停快捷键或退出。</p></div>
+  </div>
+</section>
+<section id="keys">
+  <h2>找到下一个应用</h2>
+  <div class="keys">
+    <div><h3>向前与向后</h3><p>按住 Option，轻按 Tab 顺时针走一格，按 Shift Tab 反向选择。每次唤起时确定顺序，按住期间图标不会重新排列。</p></div>
+    <div><h3>指向任意一格</h3><p>把指针移向图标所在的扇区，松键或点击确认。圆心有一小块防误触区。只用键盘时，可在设置中关闭指针移动选取。</p></div>
+    <div><h3>跨页选择</h3><p>应用多时圆盘自动分页。Tab 可以跨过最后一格。指针放在盘面上滚动，或按 Page Up、Page Down，能切换到另一页的相近方向。</p></div>
+    <div><h3>辨认光与图标</h3><p>看圆心的亮边、图标旁的短弧和下方的应用名。同一应用的多个窗口只占一格。顶部样张可以对比一天中的光线和不同日期的构图。</p></div>
+  </div>
+</section>
+<section id="order">
+  <h2>从备忘录切到 Safari，要按几次 Tab？</h2>
+  <p class="more">假设你刚从「信息」回到「备忘录」，还经常从「备忘录」切到 Safari 查资料。这组样张使用同一段模拟记录。在三种模式下，第一次按 Tab 都会选中「信息」。</p>
+  <div class="steps">
+    <div>
+      <img src="../Design/Proofs/Order-smart.png" alt="智能排序，Safari 位于十二点的备忘录之后第二格">
+      <h3>智能排序（默认）<small>2 次 Tab</small></h3>
+      <p>当前应用在十二点，顺时针第一格是上一个应用。接下来优先排入常从这里切去的应用。这个例子里，第二格就是 Safari。</p>
+    </div>
+    <div>
+      <img src="../Design/Proofs/Order-recent.png" alt="最近使用，选中信息和 zTodo 后面的 Safari">
+      <h3>最近使用<small>3 次 Tab</small></h3>
+      <p>只看最近用过哪些应用。你在「信息」之前用过 zTodo，再往前才是 Safari，所以按键顺序是「信息」→ zTodo → Safari。</p>
+    </div>
+    <div>
+      <img src="../Design/Proofs/Order-fixed.png" alt="固定方位，从信息所在位置沿顺时针移动到 Safari">
+      <h3>固定方位<small>7 次 Tab</small></h3>
+      <p>保留 1.0 的布局。从「信息」原来的位置逐格走到 Safari。只要打开的应用集合不变，下次还能在同一方向找到图标。</p>
+    </div>
+  </div>
+  <p class="more">从菜单栏打开「设置 → 应用排序」即可切换。上面的次数包含唤起时按下的第一次 Tab。实际次数会随切换习惯和正在运行的应用而变化。</p>
+</section>
+<!-- RECORDING -->
+<section id="help">
+  <h2>设置与恢复</h2>
+  <div class="more">
+    <details><summary>智能排序会记住什么？</summary><p>刚启动时先按最近使用排列。只有真正切到另一个普通应用才会更新搭配，浏览图标或按 Esc 取消都不会记一次。重复出现的搭配才会影响排序，久未使用的搭配会逐渐淡出。这些记录只保存在本机内存中，退出 zOrbit 或切换到其他排序模式即可清空。</p></details>
+    <details open><summary>怎样改用 ⌘ Tab？</summary><p>默认快捷键是 ⌥ Tab，系统 ⌘ Tab 保持原样。想接管时，在 zOrbit 设置的「快捷键」里选择 ⌘ Tab。按提示允许辅助功能，在「系统设置 → 隐私与安全性 → 辅助功能」中核对 zOrbit，再回到应用点「重试」。如果依然不可用，请退出后重新启动。菜单栏第一行会显示实际生效的快捷键。</p></details>
+    <details><summary>如何恢复系统切换器？</summary><p>在菜单栏点「暂停快捷键」或「退出 zOrbit」即可停止接管。若要以后也用系统切换器，请在设置里选回 ⌥ Tab。需要撤销授权时，可以在系统设置的辅助功能列表中关闭 zOrbit。</p></details>
+    <details><summary>按快捷键没有反应？</summary><p>先确认已经打开至少两个普通应用。检查菜单栏里显示的实际组合键和暂停状态。快捷键被占用时可以选择 ⌥ Space 或 ⌃ ⌥ Tab，也可以直接点「打开圆盘」。</p></details>
+    <details><summary>可以在登录时自动启动吗？</summary><p>可以在设置里打开「登录时启动」。如果系统要求批准，点击「检查登录项…」。移除应用前，先关闭这项设置并退出 zOrbit，再将应用移到废纸篓。</p></details>
+    <details><summary>画面从哪里来？</summary><p>zOrbit 用本地日期决定构图，用时间调整光线，从应用图标中取一点颜色。它只在本机绘图，无需联网、定位或录屏。快速往返不会等待绘制，圆盘收起时停止绘制。</p></details>
+  </div>
+</section>
+</main>
+<footer><span>z08 studio　/　zOrbit 1.1.0</span><span>GitHub 正式版 · Developer ID 签名 · 已通过 Apple 公证</span><a href="#top">回到顶部 ↑</a></footer>
+<script>
+const pictures = Array.from(document.querySelectorAll('.plate img'))
+const controls = Array.from(document.querySelectorAll('.controls button'))
+const caption = document.querySelector('figcaption')
+function show(index) {
+  pictures.forEach((image, n) => { image.hidden = n !== index })
+  controls.forEach((button, n) => button.setAttribute('aria-pressed', String(n === index)))
+  caption.textContent = controls[index].dataset.caption
+}
+controls.forEach((button, i) => {
+  button.addEventListener('click', () => show(i))
+  button.addEventListener('keydown', event => {
+    if (!['ArrowRight','ArrowLeft'].includes(event.key)) return
+    event.preventDefault()
+    const next = (i + (event.key === 'ArrowRight' ? 1 : -1) + controls.length) % controls.length
+    show(next)
+    controls[next].focus()
+  })
+})
+</script>
+</body>
+</html>

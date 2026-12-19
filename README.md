@@ -1,0 +1,87 @@
+<p align="center">
+  <img src="Design/Proofs/Icon.png" width="92" alt="">
+</p>
+
+<h1 align="center">zOrbit</h1>
+
+<p align="center">
+  <strong>A rotary app switcher for macOS.</strong><br>
+  Tap to go back. Hold to find your next app on a dial that changes with the daylight.
+</p>
+
+<p align="center">
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0.dmg"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases">Release notes</a> ·
+  <a href="README.zh-Hans.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="The highlight moves from Safari to zTodo and Finder and back again. All twelve icons stay in place while the dial is open.">
+</p>
+
+## Take it for a spin
+
+[Download zOrbit 1.1.0](https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0.dmg) for **macOS 14 or later**, on Apple silicon or Intel. The app and disk image are signed with Developer ID and notarized by Apple.
+
+Open the disk image, drag **zOrbit** into **Applications**, then launch it from there. With two or more apps open, try a quick <kbd>⌥</kbd> <kbd>Tab</kbd>. You’ll switch straight back to the previous app, before the dial appears.
+
+Keep **Option** held for a moment to see the dial. Each running app gets one slot, even if it has several windows.
+
+| While holding Option | What happens |
+| --- | --- |
+| <kbd>Tab</kbd> or <kbd>Shift</kbd> <kbd>Tab</kbd> | Move one slot clockwise or counterclockwise |
+| Point toward an icon | Select that part of the ring |
+| Scroll or press <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Change pages when there are more apps than fit |
+| Release Option | Switch to the highlighted app |
+| <kbd>Esc</kbd> | Stay where you are |
+
+The **orbit icon in the menu bar** opens settings. You can turn off pointer selection, change the shortcut, pause switching, or try the dial without holding a key.
+
+## What happens on the second Tab?
+
+Say you often jump from Notes to Safari to check a source. A message arrives, you reply, then return to Notes. The first Tab still takes you back to Messages. **Smart** order can put Safari one step further around the ring.
+
+The current app sits at twelve o’clock. zOrbit arranges the other apps when you open the dial and keeps them still until you let go.
+
+| Settings → App order | How the ring is arranged |
+| --- | --- |
+| **Smart** · default | After the previous app, favor destinations you repeatedly visit from the current app. Start with recency while learning. |
+| **Most recent** | Follow the order in which you last used each app. |
+| **Fixed positions** | Keep familiar directions between switches while the set of running apps stays the same. |
+
+[See the three paths from Notes to Safari](Documentation/Ordering.md) · [Inspect the ranking code](Sources/OrbitCore/SwitchOrder.swift)
+
+## A different sky every day
+
+<p align="center">
+  <img src="Design/Proofs/Morning.png" width="31%" alt="Safari at 06:52, with peach light over misty hills">
+  <img src="Design/Proofs/Dusk.png" width="31%" alt="Safari at 18:40, with a vermilion sun between two ridges">
+  <img src="Design/Proofs/Midnight.png" width="31%" alt="Safari at 23:35, with a pale moon above blue hills">
+</p>
+
+The same hills at **06:52**, **18:40** and **23:35**. Your local date sets the landscape. The clock changes the light, and the selected icon lends a little of its color to the print. Follow the bright crescent to see where you’ll land.
+
+[Explore the design studies](Design/README.md)
+
+## Privacy and shortcuts
+
+- Everything runs on your Mac. No account, telemetry, network requests, screen capture or location access.
+- Smart order counts actual app switches in memory. Browsing and cancelling don’t count. Change the order mode or quit zOrbit to clear learned pairs.
+- **⌥ Tab** works without Accessibility permission and leaves the system **⌘ Tab** shortcut alone. To use **⌘ Tab** with zOrbit, select it in Settings, grant Accessibility access and retry. Pause or quit zOrbit to restore the system switcher.
+
+[What zOrbit reads and remembers](PRIVACY.md)
+
+## Build from source
+
+Use Xcode with Swift 6 on macOS. The app has no third-party runtime dependencies.
+
+```sh
+git clone https://github.com/z08-studio/zorbit.git
+cd zorbit
+make test
+make run
+```
+
+[Contributing and packaging](CONTRIBUTING.md) · [Report a bug](https://github.com/z08-studio/zorbit/issues/new) · [Security](SECURITY.md)
+
+[MIT License](LICENSE) · [Notices](NOTICE.md) · Made by [z08 studio](https://github.com/z08-studio)

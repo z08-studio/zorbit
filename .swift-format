@@ -1,0 +1,11 @@
+{
+  "indentation": { "spaces": 4 },
+  "lineLength": 110,
+  "respectsExistingLineBreaks": true,
+  "indentSwitchCaseLabels": false,
+  "rules": {
+    "AlwaysUseLowerCamelCase": true,
+    "UseShorthandTypeNames": true,
+    "UseSynthesizedInitializer": false
+  }
+}

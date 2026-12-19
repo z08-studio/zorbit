@@ -1,0 +1,24 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserstate
+*.app/
+*.dmg
+*.zip
+Local/
+dist/
+.env
+.env.*
+*.p8
+*.p12
+*.keychain*
+*.pem
+*.mobileprovision
+*.provisionprofile
+__pycache__/
+*.pyc
+
+# Local render exports. The selected documentation images stay tracked.
+Design/Studies/*.png
+Design/Proofs/*.png
