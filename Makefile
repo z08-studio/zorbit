@@ -1,4 +1,4 @@
-.PHONY: app universal run test test-intel test-workspace preview proofs replay integration roster dmg-tools dmg verify guide release
+.PHONY: app universal run test test-intel test-workspace test-windows preview proofs replay integration roster dmg-tools dmg verify guide release
 app:
 	Scripts/build-app.sh
 universal:
@@ -11,6 +11,8 @@ test-intel:
 	Tests/Intel/run.sh
 test-workspace:
 	Tests/Integration/workspace.sh
+test-windows:
+	Tests/Integration/workspace.sh --windows
 preview:
 	swift run -c release OrbitStudio interactive
 replay:
@@ -19,6 +21,8 @@ proofs:
 	swift run -c release OrbitStudio studies Design/Studies
 	swift run -c release OrbitStudio proofs Design/Proofs
 	swift run -c release OrbitStudio ordering Design/Proofs
+	swift run -c release OrbitStudio windows Local/WindowProofs --system-only
+	cp Local/WindowProofs/WindowSelection.png Design/Proofs/
 integration:
 	Tests/Integration/run.sh
 roster:

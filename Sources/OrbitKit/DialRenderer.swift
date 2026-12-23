@@ -16,7 +16,7 @@ public final class DialRenderer {
     public func draw(
         in g: CGContext, items: [OrbitItem], layout: OrbitLayout, selected: Int,
         edition: Edition, scale: CGFloat = 2, highContrast: Bool = false,
-        solid: Bool = false, includeLight: Bool = true
+        solid: Bool = false, includeLight: Bool = true, windows: WindowPicker? = nil
     ) {
         guard items.count == layout.count, items.indices.contains(selected) else { return }
         let item = items[selected]
@@ -63,12 +63,22 @@ public final class DialRenderer {
             g, items: items, layout: layout, selected: selected, highlight: highlight,
             highContrast: highContrast)
 
+        if let windows, windows.selected != nil {
+            paintWindows(
+                g, picker: windows, layout: layout, app: item.name,
+                highlight: highlight, highContrast: highContrast)
+            return
+        }
         let multi = layout.pageCount > 1
         let fontSize = min(20, max(15, r * 0.16)) * min(1, r / 66)
-        let titleY = center.y + r * (multi ? 0.49 : 0.61)
+        let titleY = center.y + r * (windows != nil ? (multi ? 0.25 : 0.31) : (multi ? 0.49 : 0.61))
         title(
             item.name, in: g, center: CGPoint(x: radius, y: titleY),
-            width: r * (multi ? 1.47 : 1.30), size: fontSize, highContrast: highContrast)
+            width: r * (windows != nil ? 1.58 : (multi ? 1.47 : 1.30)), size: fontSize,
+            highContrast: highContrast)
+        if let windows {
+            paintWindowCount(g, picker: windows, layout: layout, highContrast: highContrast)
+        }
         if multi {
             title(
                 "\(page + 1) / \(layout.pageCount)", in: g,
@@ -164,7 +174,7 @@ public final class DialRenderer {
 
     }
 
-    private func title(
+    func title(
         _ text: String, in context: CGContext, center: CGPoint, width: CGFloat,
         size: CGFloat, highContrast: Bool, small: Bool = false
     ) {

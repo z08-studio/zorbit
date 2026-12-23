@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import OrbitKit
 import OrbitCore
 
@@ -108,12 +109,26 @@ final class SwitchController: NSObject {
     private var liveMode = false
     private var lastClockCheck: TimeInterval = 0
     private var activationBefore: pid_t?
+    private struct WindowGroup {
+        let source: ApplicationWindows
+        let owners: [ApplicationList.Entry]
+    }
+    private var windows: WindowGroup?
+    private var windowLookup: Task<Void, Never>?
+    private var windowActivation: Task<Void, Never>?
+    private var canChooseWindow = false
     var pointerEnabled = true
+    var windowSelection = false {
+        didSet {
+            if oldValue && !windowSelection { cancel() }
+        }
+    }
     var switchOrder: SwitchOrder {
         get { list.switchOrder }
         set { list.switchOrder = newValue }
     }
     var activationFailed: (() -> Void)?
+    var windowFailed: (() -> Void)?
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     init(driver: ShortcutDriver) {
@@ -128,10 +143,13 @@ final class SwitchController: NSObject {
         dial.onModifiers = { [weak self] in self?.checkRelease() }
         dial.onStep = { [weak self] delta in self?.step(delta) }
         dial.onPage = { [weak self] delta in self?.step(delta, page: true) }
+        dial.onWindowOpen = { [weak self] in self?.loadWindowTitles() }
         dial.onSelect = { [weak self] index in
-            guard let self, active != nil else { return }
+            guard let self, let snapshot = active, snapshot.session.selected != index
+            else { return }
             active?.session.select(index)
             panel.dial.select(index, viaPointer: true)
+            findWindows()
         }
         list.terminated = { [weak self] pid in
             if self?.active?.target.app.processIdentifier == pid { self?.finish(confirm: false) }
@@ -167,19 +185,34 @@ final class SwitchController: NSObject {
     }
 
     @objc private func interrupted() { finish(confirm: false) }
-    func cancel() { finish(confirm: false) }
+    func cancel() {
+        windowActivation?.cancel()
+        windowActivation = nil
+        finish(confirm: false)
+    }
     func showPicker() { begin(reverse: false, preview: true) }
 
     private func begin(reverse: Bool, preview: Bool) {
-        if active != nil && !preview && liveMode { step(reverse ? -1 : 1); return }
-        if active != nil { finish(confirm: false) }
+        if active != nil && !preview && liveMode && !panel.dial.isConfirmingWindow {
+            step(reverse ? -1 : 1)
+            return
+        }
+        cancel()
         let pointer = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) }) ?? NSScreen.main
         else { return }
         let start = now
         activationBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        guard let snapshot = list.snapshot(on: screen, at: start, reverse: reverse, preview: preview) else {
+        guard
+            let snapshot = list.snapshot(
+                on: screen, at: start, reverse: reverse, preview: preview, allowSingleApp: windowSelection)
+        else {
             if preview { NSSound.beep() }
+            return
+        }
+        if windowSelection && !preview && snapshot.entries.count == 1 && snapshot.target.app.isActive
+            && !AXIsProcessTrusted()
+        {
             return
         }
         visibleFrame = screen.visibleFrame
@@ -218,8 +251,12 @@ final class SwitchController: NSObject {
     }
 
     private func reveal(_ snapshot: ApplicationList.Snapshot) {
+        // A grant or revocation can happen while Settings is closed. Never
+        // prompt here, and leave the quick switch path free of window discovery.
+        canChooseWindow = windowSelection && AXIsProcessTrusted()
         panel.dial.hoverEnabled = pointerEnabled
         panel.display(snapshot, in: visibleFrame)
+        findWindows()
         lastClockCheck = now
         outside = NSEvent.addGlobalMonitorForEvents(matching: [
             .leftMouseDown, .rightMouseDown, .otherMouseDown,
@@ -229,15 +266,76 @@ final class SwitchController: NSObject {
     }
 
     private func step(_ delta: Int, page: Bool = false) {
-        guard active != nil else { return }
+        guard let oldIndex = active?.session.selected else { return }
         if page { active?.session.turnPage(delta) } else { active?.session.step(delta) }
         guard let snapshot = active else { return }
         if snapshot.target.app.isTerminated { finish(confirm: false); return }
-        if snapshot.session.revealed { panel.dial.select(snapshot.session.selected) }
+        if snapshot.session.revealed {
+            panel.dial.select(snapshot.session.selected)
+            if oldIndex != snapshot.session.selected { findWindows() }
+        }
+    }
+
+    private func clearWindowLookup() {
+        windowLookup?.cancel()
+        windowLookup = nil
+        windows = nil
+    }
+
+    private func findWindows() {
+        clearWindowLookup()
+        guard canChooseWindow, let target = active?.target, !target.app.isTerminated else { return }
+        let owners = list.instances(of: target)
+        let source = ApplicationWindows(pids: owners.map(\.app.processIdentifier))
+        windows = WindowGroup(source: source, owners: owners)
+        panel.dial.beginWindowSearch()
+        windowLookup = Task { [weak self] in
+            let picker = await source.discover()
+            guard let self, !Task.isCancelled, windows?.source === source else { return }
+            guard !target.app.isTerminated else { finish(confirm: false); return }
+            windowLookup = nil
+            if picker == nil { windows = nil }
+            panel.dial.offerWindows(picker)
+        }
+    }
+
+    private func loadWindowTitles() {
+        guard let source = windows?.source else { return }
+        windowLookup = Task { [weak self] in
+            let titles = await source.titles()
+            guard let self, !Task.isCancelled, windows?.source === source else { return }
+            windowLookup = nil
+            panel.dial.setWindowTitles(titles)
+        }
+    }
+
+    private func activate(window index: Int, in group: WindowGroup) {
+        // Validate the original handle before activating its owner. If the window
+        // disappeared, never silently open a different document in that app.
+        windowActivation = Task { [weak self] in
+            let pid = await group.source.owner(at: index)
+            guard !Task.isCancelled else { return }
+            guard let target = group.owners.first(where: { $0.app.processIdentifier == pid }),
+                !target.app.isTerminated
+            else {
+                self?.windowActivation = nil
+                self?.windowFailed?()
+                return
+            }
+            let raised = await group.source.raise(index)
+            guard let self, !Task.isCancelled else { return }
+            windowActivation = nil
+            guard raised else { windowFailed?(); return }
+            if !list.bringForward(target) { activationFailed?() }
+        }
     }
 
     private func finish(confirm: Bool) {
         guard let old = active else { return }
+        if confirm && panel.dial.deferWindowConfirmation() { return }
+        let group = windows
+        let index = panel.dial.selectedWindow
+        clearWindowLookup()
         active = nil
         displayNumber = nil
         timer?.invalidate()
@@ -249,7 +347,10 @@ final class SwitchController: NSObject {
             panel.orderOut(nil)
             panel.dial.clear()
         }
-        if confirm && !old.target.app.isTerminated && !list.bringForward(old.target) {
+        guard confirm, !old.target.app.isTerminated else { return }
+        if let group, let index {
+            activate(window: index, in: group)
+        } else if !list.bringForward(old.target) {
             activationFailed?()
         }
     }

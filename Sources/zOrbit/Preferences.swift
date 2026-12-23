@@ -4,11 +4,6 @@ import OrbitCore
 import ServiceManagement
 import SwiftUI
 
-func localized(_ english: String, _ chinese: String) -> String {
-    let language = Bundle.main.preferredLocalizations.first ?? Locale.preferredLanguages.first ?? "en"
-    return language.hasPrefix("zh") ? chinese : english
-}
-
 @MainActor
 final class Preferences: ObservableObject {
     @Published private(set) var selection: Shortcut
@@ -18,6 +13,14 @@ final class Preferences: ObservableObject {
     @Published private(set) var login = false
     @Published private(set) var approval = false
     @Published private(set) var message: String?
+    @Published private(set) var windowAccess = false
+    @Published var windowSelection: Bool {
+        didSet {
+            defaults.set(windowSelection, forKey: "windowSelection")
+            controller.windowSelection = windowSelection
+            syncWindowAccess(forceUpdate: true)
+        }
+    }
     @Published var switchOrder: SwitchOrder {
         didSet {
             defaults.set(switchOrder.rawValue, forKey: "switchOrder")
@@ -42,12 +45,21 @@ final class Preferences: ObservableObject {
         self.selection = Shortcut(rawValue: defaults.string(forKey: "shortcut") ?? "") ?? .optionTab
         self.switchOrder = SwitchOrder(rawValue: defaults.string(forKey: "switchOrder") ?? "") ?? .standard
         self.pointerEnabled = defaults.object(forKey: "pointerSelection") as? Bool ?? true
+        self.windowSelection = defaults.bool(forKey: "windowSelection")
         controller.switchOrder = switchOrder
         controller.pointerEnabled = pointerEnabled
+        controller.windowSelection = windowSelection
+        syncWindowAccess()
         driver.statusChanged = { [weak self] in self?.readDriver() }
         controller.activationFailed = { [weak self] in
             self?.message = localized("The app could not be activated. Try again.", "未能激活应用，请重试。")
             self?.onChange?()
+        }
+        controller.windowFailed = { [weak self] in
+            self?.message = localized(
+                "The selected window is no longer available. Try again.",
+                "选中的窗口已不可用，请重新选择。")
+            self?.syncWindowAccess(forceUpdate: true)
         }
         refreshLogin()
         apply()
@@ -77,7 +89,15 @@ final class Preferences: ObservableObject {
 
     func sync() {
         refreshLogin()
+        syncWindowAccess()
         if actual == .commandTab && !AXIsProcessTrusted() { apply() }
+    }
+
+    private func syncWindowAccess(forceUpdate: Bool = false) {
+        let authorized = windowSelection && AXIsProcessTrusted()
+        guard forceUpdate || authorized != windowAccess else { return }
+        windowAccess = authorized
+        onChange?()
     }
 
     var summary: String {
@@ -108,8 +128,12 @@ final class Preferences: ObservableObject {
     }
 
     func requestAccessibility() {
-        guard selection == .commandTab else { return }
-        if AXIsProcessTrusted() { apply(); return }
+        guard selection == .commandTab || windowSelection else { return }
+        if AXIsProcessTrusted() {
+            syncWindowAccess()
+            if selection == .commandTab && !paused { apply() }
+            return
+        }
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
     }

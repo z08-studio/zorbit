@@ -104,12 +104,14 @@ public struct SwitchSession: Sendable {
 
     public init?(
         history: AppHistory, current: String?, shortEdge: CGFloat,
-        now: TimeInterval, backwards: Bool = false, preview: Bool = false, order: SwitchOrder = .standard
+        now: TimeInterval, backwards: Bool = false, preview: Bool = false, order: SwitchOrder = .standard,
+        allowSingleApp: Bool = false
     ) {
         let list = history.arranged(for: order, current: current)
         guard !list.isEmpty else { return nil }
         let initial =
-            history.recent.first { $0 != current && list.contains($0) } ?? (preview ? list.first : nil)
+            history.recent.first { $0 != current && list.contains($0) }
+            ?? (preview || allowSingleApp ? list.first : nil)
         guard let initial, let selected = list.firstIndex(of: initial) else { return nil }
         self.ids = list
         self.layout = OrbitLayout(count: list.count, shortEdge: shortEdge)

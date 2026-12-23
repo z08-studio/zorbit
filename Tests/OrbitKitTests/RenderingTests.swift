@@ -6,7 +6,7 @@ import Testing
 @MainActor
 private func proof(
     _ painter: DialRenderer, choice: Int, minute: Int = 1120, day: Int = 20261218,
-    high: Bool = false, count: Int = 12, title: String = "App"
+    high: Bool = false, count: Int = 12, title: String = "App", windows: WindowPicker? = nil
 ) throws -> Data {
     _ = NSApplication.shared
     let icon = NSWorkspace.shared.icon(forFile: "/System/Library/CoreServices/Finder.app")
@@ -15,9 +15,36 @@ private func proof(
     let image = Raster.image(size: .init(width: layout.diameter, height: layout.diameter), scale: 1) { g in
         painter.draw(
             in: g, items: entries, layout: layout, selected: choice,
-            edition: Edition(day: day, minute: minute), scale: 1, highContrast: high, solid: true)
+            edition: Edition(day: day, minute: minute), scale: 1, highContrast: high, solid: true,
+            windows: windows)
     }
     return try Raster.png(image)
+}
+
+@Test("The count and an open window list repaint only the center of the dial")
+@MainActor
+func windowRendering() throws {
+    let dial = DialRenderer()
+    let base = try proof(dial, choice: 6)
+    var picker = try #require(WindowPicker(minimized: [false, false, true]))
+    let count = try proof(dial, choice: 6, windows: picker)
+    picker.setTitles(["One", "中文标题", "Minimized"])
+    #expect(try proof(dial, choice: 6, windows: picker) == count)
+    picker.step(1)
+    let opened = try proof(dial, choice: 6, windows: picker)
+    picker.step(1)
+    let other = try proof(dial, choice: 6, windows: picker)
+    #expect(Set([base, count, opened, other]).count == 4)
+    #expect(try proof(dial, choice: 6) == base)
+    let plain = try #require(NSBitmapImageRep(data: base))
+    for data in [count, opened, other] {
+        let image = try #require(NSBitmapImageRep(data: data))
+        for index in 0..<12 {
+            let point = OrbitLayout(count: 12, shortEdge: 780).position(of: index)
+            let x = Int(point.x), y = Int(point.y)
+            #expect(plain.colorAt(x: x, y: y) == image.colorAt(x: x, y: y))
+        }
+    }
 }
 
 @Test("A to B to A reproduces the plate and selection exactly")

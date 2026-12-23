@@ -144,7 +144,10 @@ final class ApplicationList: NSObject {
         return (entries, current)
     }
 
-    func snapshot(on screen: NSScreen, at time: TimeInterval, reverse: Bool, preview: Bool) -> Snapshot? {
+    func snapshot(
+        on screen: NSScreen, at time: TimeInterval, reverse: Bool, preview: Bool,
+        allowSingleApp: Bool = false
+    ) -> Snapshot? {
         let frame = screen.visibleFrame
         let shortEdge = min(frame.width, frame.height)
         let (byID, current) = collect(shortEdge: shortEdge)
@@ -155,11 +158,24 @@ final class ApplicationList: NSObject {
             let session = SwitchSession(
                 history: history, current: origin,
                 shortEdge: shortEdge, now: time,
-                backwards: reverse, preview: preview, order: switchOrder)
+                backwards: reverse, preview: preview, order: switchOrder, allowSingleApp: allowSingleApp)
         else { return nil }
         // Draw, hit-test, and activate against exactly the same frozen order.
         guard let entries = session.entries(from: byID) else { return nil }
         return Snapshot(entries: entries, session: session)
+    }
+
+    /// Only the explicit window picker needs all instances behind an app slot.
+    /// Keep the normal activation target first, even if the workspace lists it last.
+    func instances(of target: Entry) -> [Entry] {
+        var instances = [target]
+        for app in workspace.runningApplications
+        where app.processIdentifier != target.app.processIdentifier && eligible(app)
+            && key(app) == target.item.id
+        {
+            instances.append(entry(app))
+        }
+        return instances
     }
 
     @discardableResult

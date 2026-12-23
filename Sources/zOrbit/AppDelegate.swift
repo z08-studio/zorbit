@@ -1,4 +1,5 @@
 import AppKit
+import OrbitCore
 import SwiftUI
 
 @MainActor

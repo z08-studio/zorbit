@@ -12,6 +12,13 @@ enum Studio {
             return
         }
         _ = NSApplication.shared
+        if args.first == "interactive" {
+            let examples = catalog(systemOnly: args.contains("--system-only"))
+            guard examples.count >= 30 else { throw CocoaError(.fileNoSuchFile) }
+            let demo = Preview(examples, showWindows: args.contains("--windows"))
+            withExtendedLifetime(demo) { NSApp.run() }
+            return
+        }
         let root = URL(fileURLWithPath: args.count > 1 ? args[1] : "Local/Proofs", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         if args.first == "installer" {
@@ -43,16 +50,11 @@ enum Studio {
             try Studies(items: Array(examples.prefix(12))).write(root)
             return
         }
-        if args.first == "interactive" {
-            let demo = Preview(examples)
-            withExtendedLifetime(demo) { NSApp.run() }
-            return
-        }
         let day = 20261218
         func render(
             _ name: String, count: Int = 12, selected: Int = 2, minute: Int = 1120,
             date: Int = 20261218, high: Bool = false, edge: CGFloat = 900,
-            long: Bool = false
+            long: Bool = false, windows: WindowPicker? = nil
         ) throws {
             let layout = OrbitLayout(count: count, shortEdge: edge)
             var items = Array(examples.prefix(count))
@@ -66,9 +68,42 @@ enum Studio {
             let image = Raster.image(size: size) { g in
                 painter.draw(
                     in: g, items: items, layout: layout, selected: selected,
-                    edition: edition, highContrast: high, solid: true)
+                    edition: edition, highContrast: high, solid: true, windows: windows)
             }
             try Raster.png(image).write(to: root.appendingPathComponent("\(name).png"))
+        }
+        if args.first == "windows" {
+            let collapsed = demoWindows()
+            var picker = collapsed
+            try render("Apps")
+            try render("Count", windows: picker)
+            try render("SmallCount", count: 3, windows: picker)
+            try render("PagedCount", count: 30, selected: 29, windows: picker)
+            picker.step(1)
+            let items = Array(examples.prefix(12))
+            let layout = OrbitLayout(count: items.count, shortEdge: 900)
+            let stride = layout.diameter + 32
+            let size = CGSize(width: layout.diameter + stride, height: layout.diameter)
+            let overview = Raster.image(size: size, scale: 1.5) { g in
+                for state in [collapsed, picker] {
+                    painter.draw(
+                        in: g, items: items, layout: layout, selected: 2,
+                        edition: Edition(day: day, minute: 1120), scale: 1.5, solid: true, windows: state)
+                    g.translateBy(x: stride, y: 0)
+                }
+            }
+            try Raster.png(overview).write(to: root.appendingPathComponent("WindowSelection.png"))
+            try render("Windows", windows: picker)
+            try render("Small", count: 3, windows: picker)
+            try render("Contrast", selected: 6, high: true, windows: picker)
+            try render("LongApp", long: true, windows: picker)
+            picker.step(1)
+            try render("Minimized", selected: 6, windows: picker)
+            var many = demoWindows(count: 14)
+            many.step(7)
+            try render("LongList", count: 30, selected: 29, long: true, windows: many)
+            try render("LongListSmall", count: 3, long: true, windows: many)
+            return
         }
         try render("Dusk")
         try render("Next", selected: 3)
@@ -116,6 +151,16 @@ enum Studio {
         let focusElapsed = ProcessInfo.processInfo.systemUptime - focusStart
         let ms = String(format: "%.2f", focusElapsed * 1000 / 120)
         print("120 offscreen @2x light-only renders, \(ms) ms average")
+    }
+
+    static func demoWindows(count: Int = 3) -> WindowPicker {
+        var picker = WindowPicker(minimized: (0..<count).map { $0 == count - 1 })!
+        let names = ["Apple Developer", "zOrbit · GitHub", "周末旅行计划"]
+        picker.setTitles(
+            (0..<count).map { i in
+                names.indices.contains(i) ? names[i] : "Project \(i + 1) — Research and field notes"
+            })
+        return picker
     }
 
     static func catalog(systemOnly: Bool) -> [OrbitItem] {

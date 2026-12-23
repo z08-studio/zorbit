@@ -37,6 +37,26 @@ Keep **Option** held for a moment to see the dial. Each running app gets one slo
 
 The **orbit icon in the menu bar** opens settings. You can turn off pointer selection, change the shortcut, pause switching, or try the dial without holding a key.
 
+## Choose a window within an app
+
+**Available in the 1.2.0 source build, off by default.** The 1.1.0 installer above supports app switching only. Turn on **Settings → Choose individual windows** and allow Accessibility access. You can still switch apps without granting access.
+
+Say Safari has three windows. Hold Option and move to Safari. The count appears under its name. Release as usual to switch apps, or choose a particular window.
+
+<p align="center">
+  <img src="Design/Proofs/WindowSelection.png" width="792" alt="Safari stays in one slot. The center first shows three windows, then the list with the second window selected.">
+</p>
+
+- Use **↑ or ↓** to cycle from the main window. With two windows, either arrow selects the other one. Scrolling over the center works too.
+- Click the count to open the list, then click a title. With pointer selection enabled, you can point at a row and release Option. A minus marks a minimized window. Confirming it asks the app to restore it.
+- **Tab, Shift Tab, ← and →** still move between apps. **Esc** cancels the entire switch. Quick taps and app order stay the same.
+
+The list includes ordinary windows exposed by the app through Accessibility. Multiple instances share one slot. Browser tabs are not separate entries. To try sample windows without permissions, run the preview from source.
+
+```sh
+swift run -c release OrbitStudio interactive --windows
+```
+
 ## What happens on the second Tab?
 
 Say you often jump from Notes to Safari to check a source. A message arrives, you reply, then return to Notes. The first Tab still takes you back to Messages. **Smart** order can put Safari one step further around the ring.
@@ -67,7 +87,7 @@ The same hills at **06:52**, **18:40** and **23:35**. Your local date sets the l
 
 - Everything runs on your Mac. No account, telemetry, network requests, screen capture or location access.
 - Smart order counts actual app switches in memory. Browsing and cancelling don’t count. Change the order mode or quit zOrbit to clear learned pairs.
-- **⌥ Tab** works without Accessibility permission and leaves the system **⌘ Tab** shortcut alone. To use **⌘ Tab** with zOrbit, select it in Settings, grant Accessibility access and retry. Pause or quit zOrbit to restore the system switcher.
+- **⌥ Tab** works without Accessibility permission and leaves the system **⌘ Tab** shortcut alone. Window selection and the **⌘ Tab** override are independent options that share this permission. Window titles are read only when you open the list. Pause or quit zOrbit to restore the system switcher.
 
 [What zOrbit reads and remembers](PRIVACY.md)
 

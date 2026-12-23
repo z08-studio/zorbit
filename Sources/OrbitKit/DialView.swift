@@ -30,6 +30,16 @@ public final class DialView: NSView {
     public var onStep: ((Int) -> Void)?
     public var onPage: ((Int) -> Void)?
     public var onModifiers: (() -> Void)?
+    public var onWindowOpen: (() -> Void)?
+    public var selectedWindow: Int? { windows?.selected }
+    private struct WindowSearch {
+        var steps = 0
+        var confirming = false
+    }
+    public var isConfirmingWindow: Bool { search?.confirming == true }
+    private var windows: WindowPicker?
+    private var search: WindowSearch?
+    private var windowAnchor: CGPoint?
     private var layoutModel: OrbitLayout?
     private var items = [OrbitItem]()
     private var chosen = 0
@@ -83,6 +93,7 @@ public final class DialView: NSView {
         voice?.cancel()
         voice = nil
         layoutModel = nil
+        resetWindows()
         light.needsDisplay = true
         items.removeAll(keepingCapacity: true)
         setAccessibilityLabel(nil)
@@ -96,7 +107,7 @@ public final class DialView: NSView {
     }
 
     private func updateName() {
-        let name = items[chosen].name
+        let name = items[chosen].name + (windows.map { ", \($0.announcement)" } ?? "")
         setAccessibilityLabel(name)
         voice?.cancel()
         guard workspace.isVoiceOverEnabled else { return }
@@ -114,8 +125,68 @@ public final class DialView: NSView {
 
     public func anchorPointer() {
         if let window {
-            pointer = PointerIntent(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
+            let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+            pointer = PointerIntent(at: point)
+            windowAnchor = point
         }
+    }
+
+    private func resetWindows() {
+        windows = nil
+        search = nil
+        windowAnchor = nil
+    }
+
+    public func beginWindowSearch() {
+        search = WindowSearch()
+    }
+
+    /// A plain release never waits on another process. If an arrow already
+    /// requested a window, freeze that choice until discovery finishes or Esc.
+    public func deferWindowConfirmation() -> Bool {
+        guard let steps = search?.steps, steps != 0 else { return false }
+        search?.confirming = true
+        return true
+    }
+
+    public func offerWindows(_ picker: WindowPicker?) {
+        guard layoutModel != nil else { return }
+        let pending = search
+        search = nil
+        windows = picker
+        if let pending, pending.steps != 0 {
+            if pending.confirming {
+                // No title request or redraw is needed after the user let go.
+                if picker == nil { onStep?(pending.steps) } else { windows?.step(pending.steps) }
+                onConfirm?()
+            } else {
+                verticalStep(pending.steps)
+            }
+        } else if picker != nil {
+            updateName()
+            needsDisplay = true
+        }
+    }
+
+    public func setWindowTitles(_ titles: [String]) {
+        guard selectedWindow != nil else { return }
+        windows?.setTitles(titles)
+        updateName()
+        needsDisplay = true
+    }
+
+    private func verticalStep(_ delta: Int) {
+        if search != nil {
+            search?.steps += delta
+            return
+        }
+        guard windows != nil else { onStep?(delta); return }
+        let opening = selectedWindow == nil
+        windows?.step(delta)
+        anchorPointer()
+        updateName()
+        needsDisplay = true
+        if opening { onWindowOpen?() }
     }
 
     public func select(_ index: Int, viaPointer: Bool = false) {
@@ -131,6 +202,7 @@ public final class DialView: NSView {
             && abs(travel) < 2.3 && abs(travel) > 0.001
         stopAnimating()
         chosen = index
+        resetWindows()
         light.needsDisplay = true
         updateName()
         if canAnimate {
@@ -169,7 +241,7 @@ public final class DialView: NSView {
             scale: window?.backingScaleFactor ?? 2,
             highContrast: workspace.accessibilityDisplayShouldIncreaseContrast,
             solid: workspace.accessibilityDisplayShouldReduceTransparency,
-            includeLight: false)
+            includeLight: false, windows: windows)
     }
 
     private func drawLight(_ g: CGContext) {
@@ -181,17 +253,45 @@ public final class DialView: NSView {
     }
 
     public override func mouseMoved(with event: NSEvent) {
-        guard hoverEnabled, let layout = layoutModel else { return }
+        guard hoverEnabled, !isConfirmingWindow, let layout = layoutModel else { return }
         let point = convert(event.locationInWindow, from: nil)
+        if let windows {
+            let dial = WindowDial(layout: layout, picker: windows)
+            if dial.contains(point) {
+                if let anchor = windowAnchor, hypot(point.x - anchor.x, point.y - anchor.y) < 4 { return }
+                windowAnchor = nil
+                if let index = dial.row(at: point), index != selectedWindow {
+                    self.windows?.select(index)
+                    updateName()
+                    needsDisplay = true
+                }
+                return
+            }
+        }
         if let hit = pointer.moved(point, in: layout, page: layout.page(of: chosen)), hit != chosen {
             onSelect?(hit)
         }
     }
     public override func mouseDragged(with event: NSEvent) { mouseMoved(with: event) }
     public override func mouseDown(with event: NSEvent) {
-        guard let layout = layoutModel else { return }
+        guard !isConfirmingWindow, let layout = layoutModel else { return }
         let point = convert(event.locationInWindow, from: nil)
+        if let windows {
+            let dial = WindowDial(layout: layout, picker: windows)
+            if dial.contains(point) {
+                if selectedWindow == nil && dial.countButton.insetBy(dx: -5, dy: -5).contains(point) {
+                    verticalStep(0)
+                } else if let index = dial.row(at: point) {
+                    self.windows?.select(index)
+                    onConfirm?()
+                } else {
+                    onCancel?()
+                }
+                return
+            }
+        }
         if let hit = layout.hit(point, page: layout.page(of: chosen)) {
+            resetWindows()
             onSelect?(hit)
             onConfirm?()
         } else {
@@ -200,7 +300,7 @@ public final class DialView: NSView {
     }
     public override func rightMouseDown(with event: NSEvent) { onCancel?() }
     public override func scrollWheel(with event: NSEvent) {
-        guard let layout = layoutModel else { return }
+        guard !isConfirmingWindow, let layout = layoutModel else { return }
         let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
         let delta = abs(dx) > abs(dy) ? dx : dy
         if let offset = scroll.push(
@@ -208,17 +308,29 @@ public final class DialView: NSView {
             precise: event.hasPreciseScrollingDeltas,
             began: event.phase.contains(.began), momentum: !event.momentumPhase.isEmpty)
         {
-            if layout.pageCount > 1 { onPage?(offset) } else { onStep?(offset) }
+            if let windows,
+                WindowDial(layout: layout, picker: windows)
+                    .contains(convert(event.locationInWindow, from: nil))
+            {
+                verticalStep(offset)
+            } else if layout.pageCount > 1 {
+                onPage?(offset)
+            } else {
+                onStep?(offset)
+            }
         }
     }
     public override func flagsChanged(with event: NSEvent) { onModifiers?() }
     public override func keyDown(with event: NSEvent) {
+        guard !isConfirmingWindow || event.keyCode == 53 else { return }
         switch event.keyCode {
         case 53: onCancel?()
         case 36, 76: onConfirm?()
         case 48: onStep?(event.modifierFlags.contains(.shift) ? -1 : 1)
-        case 123, 126: onStep?(-1)
-        case 124, 125: onStep?(1)
+        case 123: onStep?(-1)
+        case 124: onStep?(1)
+        case 126: verticalStep(-1)
+        case 125: verticalStep(1)
         case 116: onPage?(-1)
         case 121: onPage?(1)
         default: super.keyDown(with: event)

@@ -56,7 +56,7 @@ struct SettingsView: View {
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 17) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(localized("Switch apps", "切换应用")).font(.system(size: 23, weight: .semibold))
             HStack {
                 Text(localized("Shortcut", "快捷键"))
@@ -76,6 +76,7 @@ struct SettingsView: View {
             guidance
             Divider()
             ordering
+            windows
             switchRow(
                 localized("Select with pointer movement", "移动指针选择应用"),
                 isOn: $preferences.pointerEnabled)
@@ -114,6 +115,38 @@ struct SettingsView: View {
         .padding(.bottom, 26)
         .frame(width: 370, alignment: .topLeading)
         .frame(minHeight: 390)
+    }
+
+    private var windows: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            switchRow(localized("Choose individual windows", "选择应用窗口"), isOn: $preferences.windowSelection)
+            Group {
+                if preferences.windowSelection && !preferences.windowAccess {
+                    Text(
+                        localized(
+                            "Allow Accessibility to choose windows. You can still switch apps without it.",
+                            "选择窗口需要辅助功能权限。未授权时仍可切换应用。"))
+                    if preferences.failure != .accessibility {
+                        Button(localized("Enable Accessibility…", "允许辅助功能…")) {
+                            preferences.requestAccessibility()
+                        }
+                    }
+                } else if preferences.windowAccess {
+                    Text(
+                        localized(
+                            "Use ↑ ↓ to choose a window, or click the count and then a title.",
+                            "按 ↑ ↓ 选窗口，或先点圆心的窗口数，再点标题切换。"))
+                } else {
+                    Text(
+                        localized(
+                            "Use ↑ ↓ or click the window count to see titles. Requires Accessibility.",
+                            "按 ↑ ↓ 或点击圆心的窗口数查看标题。需要辅助功能权限。"))
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var ordering: some View {
