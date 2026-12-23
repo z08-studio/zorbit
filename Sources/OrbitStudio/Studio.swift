@@ -25,7 +25,7 @@ enum Studio {
             try drawInstaller(in: root)
             return
         }
-        let painter = DialRenderer()
+        let painter = args.first == "windows" ? DialRenderer.eclipse(.opening) : DialRenderer()
         if args.first == "icons" {
             for pt in [16, 32, 128, 256, 512] {
                 for factor in 1...2 {
@@ -37,10 +37,14 @@ enum Studio {
             return
         }
         let examples = catalog(systemOnly: args.contains("--system-only"))
-        let minimum = ["studies", "ordering"].contains(args.first ?? "") ? 12 : 30
+        let minimum = ["studies", "ordering", "paper"].contains(args.first ?? "") ? 12 : 30
         guard examples.count >= minimum else {
             FileHandle.standardError.write(Data("OrbitStudio needs \(minimum) distinct sample apps.\n".utf8))
             throw CocoaError(.fileNoSuchFile)
+        }
+        if args.first == "paper" {
+            try paperProofs(Array(examples.prefix(12)), to: root)
+            return
         }
         if args.first == "ordering" {
             try OrderStudy.write(Array(examples.prefix(12)), to: root, exportSteps: args.contains("--steps"))

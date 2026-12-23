@@ -1,10 +1,9 @@
 import AppKit
 import OrbitCore
 
-/// This is the only surface invalidated between detents. The static plate, name
-/// and app icons are drawn once for the selected app and stay in their own layer.
+/// These layers never intercept a gesture or become accessibility targets.
 @MainActor
-private final class FocusLight: NSView {
+private final class DialSurface: NSView {
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -19,7 +18,15 @@ private final class FocusLight: NSView {
 @MainActor
 public final class DialView: NSView {
     private let painter = DialRenderer()
-    private let light = FocusLight()
+    private let plate = DialSurface()
+    private let light = DialSurface()
+    private let paperLayer = DialSurface()
+    private let framePainter = DialRenderer { g, rect, _ in
+        g.clear(rect)
+        CutPaper.surface(g, in: rect)
+    }
+    private var paper = PaperMotion()
+    private var centerArt: CenterArt = .paper
     public override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -48,7 +55,7 @@ public final class DialView: NSView {
     private var edition = Edition()
     private var tracking: NSTrackingArea?
     private var motion: (start: TimeInterval, angle: CGFloat, travel: CGFloat)?
-    private var animation: Timer?
+    private var animation: CADisplayLink?
     private var voice: DispatchWorkItem?
     private let duration = 0.105
     private var workspace: NSWorkspace { .shared }
@@ -63,17 +70,33 @@ public final class DialView: NSView {
         tracking = next
     }
 
-    public func show(items: [OrbitItem], layout: OrbitLayout, selected: Int, edition: Edition) {
+    public func show(
+        items: [OrbitItem], layout: OrbitLayout, selected: Int, edition: Edition,
+        centerArt: CenterArt = .paper
+    ) {
         precondition(items.count == layout.count && items.indices.contains(selected))
         clear()
-        if light.superview == nil {
+        if plate.superview == nil {
             wantsLayer = true
-            light.wantsLayer = true
-            light.autoresizingMask = [.width, .height]
-            light.setAccessibilityElement(false)
+            for surface in [paperLayer, plate, light] {
+                surface.wantsLayer = true
+                surface.setAccessibilityElement(false)
+                addSubview(surface)
+            }
+            paperLayer.paint = { [weak self] g in self?.drawPaper(g) }
+            plate.paint = { [weak self] g in self?.drawPlate(g) }
             light.paint = { [weak self] g in self?.drawLight(g) }
-            addSubview(light)
         }
+        self.centerArt = centerArt
+        paperLayer.isHidden = centerArt != .paper
+        if centerArt == .paper {
+            paper.advance(at: ProcessInfo.processInfo.systemUptime, animated: false)
+            paperLayer.frame = CGRect(center: layout.center, radius: layout.core)
+            paperLayer.layer?.cornerRadius = layout.core
+            paperLayer.layer?.masksToBounds = true
+            paperLayer.needsDisplay = true
+        }
+        plate.frame = bounds
         light.frame = bounds
         light.needsDisplay = true
         self.items = items
@@ -85,11 +108,12 @@ public final class DialView: NSView {
         setAccessibilityRole(.group)
         updateName()
         anchorPointer()
-        needsDisplay = true
+        plate.needsDisplay = true
     }
 
     public func clear() {
         stopAnimating()
+        paperLayer.isHidden = true
         voice?.cancel()
         voice = nil
         layoutModel = nil
@@ -97,13 +121,13 @@ public final class DialView: NSView {
         light.needsDisplay = true
         items.removeAll(keepingCapacity: true)
         setAccessibilityLabel(nil)
-        needsDisplay = true
+        plate.needsDisplay = true
     }
 
     public func refresh(edition: Edition) {
         guard self.edition != edition else { return }
         self.edition = edition
-        needsDisplay = true
+        plate.needsDisplay = true
     }
 
     private func updateName() {
@@ -164,7 +188,7 @@ public final class DialView: NSView {
             }
         } else if picker != nil {
             updateName()
-            needsDisplay = true
+            plate.needsDisplay = true
         }
     }
 
@@ -172,7 +196,7 @@ public final class DialView: NSView {
         guard selectedWindow != nil else { return }
         windows?.setTitles(titles)
         updateName()
-        needsDisplay = true
+        plate.needsDisplay = true
     }
 
     private func verticalStep(_ delta: Int) {
@@ -185,8 +209,14 @@ public final class DialView: NSView {
         windows?.step(delta)
         anchorPointer()
         updateName()
-        needsDisplay = true
-        if opening { onWindowOpen?() }
+        plate.needsDisplay = true
+        if opening {
+            // Keep text stationary over a settled background while reading titles.
+            stopAnimating()
+            paperLayer.needsDisplay = true
+            light.needsDisplay = true
+            onWindowOpen?()
+        }
     }
 
     public func select(_ index: Int, viaPointer: Bool = false) {
@@ -197,28 +227,50 @@ public final class DialView: NSView {
         let origin = interpolated(now) ?? layout.angle(of: chosen)
         let travel = (layout.angle(of: index) - origin).remainder(dividingBy: .pi * 2)
         let samePage = layout.page(of: chosen) == layout.page(of: index)
-        let canAnimate =
-            !workspace.accessibilityDisplayShouldReduceMotion && samePage
-            && abs(travel) < 2.3 && abs(travel) > 0.001
-        stopAnimating()
+        let animate = !workspace.accessibilityDisplayShouldReduceMotion
+        let moveLight = animate && samePage && abs(travel) < 2.3 && abs(travel) > 0.001
+        motion = moveLight ? (now, origin, travel) : nil
         chosen = index
         resetWindows()
-        light.needsDisplay = true
-        updateName()
-        if canAnimate {
-            motion = (now, origin, travel)
-            let timer = Timer(timeInterval: 1 / 90, repeats: true) { [weak self] timer in
-                guard let self else { timer.invalidate(); return }
-                MainActor.assumeIsolated {
-                    let now = ProcessInfo.processInfo.systemUptime
-                    if self.interpolated(now) == nil { self.stopAnimating() }
-                    self.light.needsDisplay = true
-                }
-            }
-            animation = timer
-            RunLoop.main.add(timer, forMode: .common)
+        if centerArt == .paper {
+            paper.advance(at: now, animated: animate)
+            paperLayer.needsDisplay = true
         }
-        needsDisplay = true
+        updateName()
+        plate.needsDisplay = true
+        light.needsDisplay = true
+        if motion != nil || paper.isMoving(at: now) {
+            if animation == nil, window != nil {
+                let link = displayLink(target: self, selector: #selector(animateFrame(_:)))
+                link.preferredFrameRateRange = .init(minimum: 30, maximum: 60, preferred: 60)
+                link.add(to: .main, forMode: .common)
+                animation = link
+            }
+        } else {
+            stopAnimating()
+        }
+    }
+
+    @objc private func animateFrame(_ link: CADisplayLink) {
+        guard link === animation else { return }
+        if workspace.accessibilityDisplayShouldReduceMotion {
+            stopAnimating()
+            paperLayer.needsDisplay = true
+            light.needsDisplay = true
+            return
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        if motion != nil {
+            if interpolated(now) == nil { motion = nil }
+            light.needsDisplay = true
+        }
+        if centerArt == .paper { paperLayer.needsDisplay = true }
+        if motion == nil && !paper.isMoving(at: now) { stopAnimating() }
+    }
+
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { stopAnimating() }
     }
 
     private func interpolated(_ now: TimeInterval) -> CGFloat? {
@@ -232,11 +284,25 @@ public final class DialView: NSView {
         animation?.invalidate()
         animation = nil
         motion = nil
+        paper.settle()
     }
 
-    public override func draw(_ dirtyRect: NSRect) {
-        guard let g = NSGraphicsContext.current?.cgContext, let layout = layoutModel else { return }
-        painter.draw(
+    func paperShape(at now: TimeInterval) -> PaperShape? {
+        guard layoutModel != nil, centerArt == .paper else { return nil }
+        return paper.shape(at: now)
+    }
+
+    private func drawPaper(_ g: CGContext) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let layout = layoutModel, let shape = paperShape(at: now) else { return }
+        let angle = interpolated(now) ?? layout.angle(of: chosen)
+        CutPaper.layers(g, in: paperLayer.bounds, shape: shape, angle: angle)
+    }
+
+    private func drawPlate(_ g: CGContext) {
+        guard let layout = layoutModel else { return }
+        let renderer = centerArt == .paper ? framePainter : painter
+        renderer.draw(
             in: g, items: items, layout: layout, selected: chosen, edition: edition,
             scale: window?.backingScaleFactor ?? 2,
             highContrast: workspace.accessibilityDisplayShouldIncreaseContrast,
@@ -263,7 +329,7 @@ public final class DialView: NSView {
                 if let index = dial.row(at: point), index != selectedWindow {
                     self.windows?.select(index)
                     updateName()
-                    needsDisplay = true
+                    plate.needsDisplay = true
                 }
                 return
             }

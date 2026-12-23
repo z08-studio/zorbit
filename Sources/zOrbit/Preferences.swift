@@ -14,6 +14,12 @@ final class Preferences: ObservableObject {
     @Published private(set) var approval = false
     @Published private(set) var message: String?
     @Published private(set) var windowAccess = false
+    @Published var centerArt: CenterArt {
+        didSet {
+            defaults.set(centerArt.rawValue, forKey: "centerArt")
+            controller.centerArt = centerArt
+        }
+    }
     @Published var windowSelection: Bool {
         didSet {
             defaults.set(windowSelection, forKey: "windowSelection")
@@ -43,10 +49,12 @@ final class Preferences: ObservableObject {
         self.driver = driver
         self.controller = controller
         self.selection = Shortcut(rawValue: defaults.string(forKey: "shortcut") ?? "") ?? .optionTab
+        self.centerArt = CenterArt(rawValue: defaults.string(forKey: "centerArt") ?? "") ?? .paper
         self.switchOrder = SwitchOrder(rawValue: defaults.string(forKey: "switchOrder") ?? "") ?? .standard
         self.pointerEnabled = defaults.object(forKey: "pointerSelection") as? Bool ?? true
         self.windowSelection = defaults.bool(forKey: "windowSelection")
         controller.switchOrder = switchOrder
+        controller.centerArt = centerArt
         controller.pointerEnabled = pointerEnabled
         controller.windowSelection = windowSelection
         syncWindowAccess()

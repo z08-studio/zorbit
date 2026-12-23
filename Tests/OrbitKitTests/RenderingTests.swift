@@ -47,7 +47,29 @@ func windowRendering() throws {
     }
 }
 
-@Test("A to B to A reproduces the plate and selection exactly")
+@Test("Paper Eclipse changes inside the aperture when returning to an app")
+@MainActor
+func paperRendering() throws {
+    var paper = PaperMotion(seed: Variation("paper rendering"))
+    paper.advance(at: 0, animated: false)
+    let first = try proof(.eclipse(paper.shape(at: 0)), choice: 2)
+    paper.advance(at: 1, animated: true)
+    paper.advance(at: 2, animated: true)
+    let last = try proof(.eclipse(paper.shape(at: 3)), choice: 2)
+    #expect(first != last)
+    let a = try #require(NSBitmapImageRep(data: first))
+    let b = try #require(NSBitmapImageRep(data: last))
+    let layout = OrbitLayout(count: 12, shortEdge: 780)
+    for index in 0..<12 {
+        let point = layout.position(of: index)
+        let x = Int(point.x), y = Int(point.y)
+        #expect(a.colorAt(x: x, y: y) == b.colorAt(x: x, y: y))
+    }
+    #expect(b.colorAt(x: 0, y: 0)?.alphaComponent == 0)
+    #expect(b.colorAt(x: 190, y: 190)?.alphaComponent == 1)
+}
+
+@Test("Daily Landscape reproduces the plate and selection exactly on return")
 @MainActor
 func sameMoment() throws {
     let dial = DialRenderer()

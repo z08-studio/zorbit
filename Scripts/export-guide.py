@@ -23,12 +23,14 @@ def embed(path, media_type):
 
 def inline(match):
     path = (source.parent / match.group(1)).resolve()
-    if path.parent != root / "Design/Proofs":
-        raise ValueError("Unexpected guide image")
-    return 'src="' + embed(path, "image/png") + '"'
+    if path == root / "Documentation/Images/zOrbit.webp":
+        return 'src="' + embed(path, "image/webp") + '"'
+    if path.parent == root / "Design/Proofs" and path.suffix == ".png":
+        return 'src="' + embed(path, "image/png") + '"'
+    raise ValueError("Unexpected guide image")
 
 
-page = re.sub(r'src="([^"]+\.png)"', inline, source.read_text(encoding="utf-8"))
+page = re.sub(r'src="([^"]+\.(?:png|webp))"', inline, source.read_text(encoding="utf-8"))
 page = re.sub(r"zOrbit \d+\.\d+\.\d+(?=</span>)", "zOrbit " + html.escape(version), page)
 if movie.is_file():
     cover = 'poster="' + embed(poster, "image/png") + '"' if poster.is_file() else ""

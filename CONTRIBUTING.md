@@ -23,7 +23,7 @@ make run
 | `make test-windows` | Exercise the shipping Accessibility code against two private test processes. Requires an already authorized test host. Checks title changes, duplicate names, closed windows and raising. The minimized attribute is simulated to avoid changing the Dock. No keystrokes or permission requests. |
 | `make test-intel` | Run x86_64 tests using a separate test host. On Apple silicon, this requires Rosetta. |
 | `make replay` | Print CSV results for [synthetic switching paths](Documentation/Ordering.md). |
-| `make preview` | Explore the dial without switching apps. Tab moves, W toggles sample Safari windows, S changes size, T advances the clock, D changes day and Esc closes. |
+| `make preview` | Explore the dial without switching apps. Tab moves, P switches between Paper Eclipse and Daily Landscape, W toggles sample Safari windows, S changes size, T advances the clock, D changes day and Esc closes. |
 | `swift run -c release OrbitStudio windows Local/WindowProofs --system-only` | Render the same dial with the picker off, collapsed and expanded, plus small, paged, high-contrast and long-title cases. |
 | `make proofs` | Regenerate design examples with icons from your Mac. This replaces the sample images in the working tree. |
 | `make guide` | Build the standalone Chinese guide in `dist` with Python 3. |
@@ -80,7 +80,7 @@ The release script requests secure timestamps, submits the app and then the disk
 
 ### Publishing a notarized app as a ZIP
 
-For a direct download like 1.2.0, export the notarized universal app from Xcode using Developer ID. Place the exported bundle at the repository root and check its ticket before packaging it. Include only the app in the ZIP.
+For a direct ZIP download, export the notarized universal app from Xcode using Developer ID. Place the exported bundle at the repository root and check its ticket before packaging it. Include only the app in the ZIP.
 
 ```sh
 xcrun stapler validate zOrbit.app

@@ -27,7 +27,7 @@ struct SettingsView: View {
     private var cover: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 36)
-            CoverArt(edition: edition)
+            CoverArt(edition: edition, centerArt: preferences.centerArt)
                 .frame(width: 226, height: 226)
                 .accessibilityHidden(true)
                 .padding(.horizontal, 4)
@@ -76,6 +76,16 @@ struct SettingsView: View {
             guidance
             Divider()
             ordering
+            HStack {
+                Text(localized("Center artwork", "圆心图案"))
+                Spacer()
+                Picker(localized("Center artwork", "圆心图案"), selection: $preferences.centerArt) {
+                    Text(localized("Paper Eclipse", "纸雕日蚀")).tag(CenterArt.paper)
+                    Text(localized("Daily Landscape", "每日风景")).tag(CenterArt.daylight)
+                }
+                .labelsHidden()
+                .frame(width: 143)
+            }
             windows
             switchRow(
                 localized("Select with pointer movement", "移动指针选择应用"),
@@ -237,19 +247,24 @@ struct SettingsView: View {
     }
 }
 
-/// Renders the same daily plate as the live dial, with a single satellite in the rim.
+/// Show the selected artwork with a single satellite in the rim.
 private struct CoverArt: NSViewRepresentable {
     let edition: Edition
+    let centerArt: CenterArt
     func makeCoordinator() -> Cache { Cache() }
-    final class Cache { var current: Edition? }
+    final class Cache {
+        var current: Edition?
+        var art: CenterArt?
+    }
     func makeNSView(context: Context) -> NSImageView {
         let view = NSImageView()
         view.imageScaling = .scaleProportionallyUpOrDown
         return view
     }
     func updateNSView(_ view: NSImageView, context: Context) {
-        if context.coordinator.current == edition { return }
-        view.image = DialRenderer().cover(edition: edition)
+        if context.coordinator.current == edition && context.coordinator.art == centerArt { return }
+        view.image = DialRenderer().cover(edition: edition, centerArt: centerArt)
         context.coordinator.current = edition
+        context.coordinator.art = centerArt
     }
 }

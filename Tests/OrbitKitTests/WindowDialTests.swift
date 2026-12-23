@@ -41,6 +41,36 @@ private func key(_ code: UInt16, flags: NSEvent.ModifierFlags = [.option]) -> NS
         context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
 }
 
+@Test("Only a new app selection advances the paper while navigating windows")
+@MainActor
+func paperSelection() throws {
+    let dial = makeDial()
+    let first = try #require(dial.paperShape(at: .infinity))
+    var index = 2
+    dial.onStep = { [weak dial] delta in
+        index += delta
+        dial?.select(index)
+    }
+    dial.select(2, viaPointer: true)
+    #expect(dial.paperShape(at: .infinity) == first)
+    dial.keyDown(with: key(48))
+    let second = try #require(dial.paperShape(at: .infinity))
+    #expect(first != second)
+    dial.offerWindows(WindowPicker(minimized: [false, false, true]))
+    dial.keyDown(with: key(125))
+    dial.setWindowTitles(["One", "Two", "Three"])
+    dial.keyDown(with: key(125))
+    #expect(dial.selectedWindow == 2)
+    #expect(dial.paperShape(at: ProcessInfo.processInfo.systemUptime) == second)
+    dial.keyDown(with: key(48, flags: [.option, .shift]))
+    let third = try #require(dial.paperShape(at: .infinity))
+    #expect(index == 2)
+    #expect(dial.selectedWindow == nil)
+    #expect(third != first && third != second)
+    dial.clear()
+    #expect(dial.paperShape(at: .infinity) == nil)
+}
+
 @Test("Window arrows, app navigation, cancellation and title lifetime are independent")
 @MainActor
 func windowKeys() throws {

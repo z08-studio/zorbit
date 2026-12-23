@@ -13,6 +13,11 @@ public final class DialRenderer {
     private let paper: Paper?
     public init(paper: Paper? = nil) { self.paper = paper }
 
+    /// Offscreen equivalent of the live paper layer, for reproducible proofs.
+    package static func eclipse(_ shape: PaperShape) -> DialRenderer {
+        DialRenderer { g, rect, angle in CutPaper.draw(g, in: rect, shape: shape, angle: angle) }
+    }
+
     public func draw(
         in g: CGContext, items: [OrbitItem], layout: OrbitLayout, selected: Int,
         edition: Edition, scale: CGFloat = 2, highContrast: Bool = false,
@@ -42,6 +47,14 @@ public final class DialRenderer {
             g.isolated {
                 g.clipCircle(center, r)
                 paper(g, CGRect(center: center, radius: r), coreAngle)
+                if windows?.selected == nil && (windows != nil || layout.pageCount > 1) {
+                    // A count or page indicator moves the title above the dark foreground.
+                    let y = center.y + r * (windows == nil ? 0.49 : 0.25)
+                    g.linear(
+                        [black.cg(0), black.cg(highContrast ? 0.87 : 0.60), black.cg(0.18)],
+                        from: CGPoint(x: center.x, y: y - r * 0.42),
+                        to: CGPoint(x: center.x, y: y + r * 0.5), at: [0, 0.45, 1])
+                }
             }
         } else {
             let art = artwork.printLayer(edition, diameter: r * 2, scale: scale)
@@ -205,13 +218,12 @@ public final class DialRenderer {
         }
     }
 
-    public func cover(edition: Edition) -> NSImage {
+    public func cover(edition: Edition, centerArt: CenterArt = .daylight) -> NSImage {
         Raster.image(size: .init(width: 226, height: 226)) { g in
             let center = CGPoint(x: 113, y: 113)
             let rim: CGFloat = 94
             let angle: CGFloat = .pi / 3
             let color = edition.light.foil.mix(milk, 0.44)
-            let art = artwork.printLayer(edition, diameter: 148, scale: 2)
             g.setLineWidth(1.2)
             g.setStrokeColor(color.cg(0.85))
             g.addArc(
@@ -219,9 +231,15 @@ public final class DialRenderer {
                 endAngle: -.pi / 6 + .pi * 2 - 0.18, clockwise: false)
             g.strokePath()
             g.setShadow(offset: .zero, blur: 6, color: black.cg(0.4))
-            art.draw(
-                in: .init(center: center, radius: 74), from: .zero, operation: .sourceOver,
-                fraction: 1, respectFlipped: true, hints: nil)
+            let rect = CGRect(center: center, radius: 74)
+            switch centerArt {
+            case .paper:
+                CutPaper.draw(g, in: rect, shape: .opening, angle: angle)
+            case .daylight:
+                artwork.printLayer(edition, diameter: 148, scale: 2).draw(
+                    in: rect, from: .zero, operation: .sourceOver,
+                    fraction: 1, respectFlipped: true, hints: nil)
+            }
             g.crescent(at: center, angle: angle, radius: 75, halfAngle: 0.67, depth: 5, color: milk.cg())
             g.fillCircle(CGPoint(x: 113 + rim * sin(angle), y: 113 - rim * cos(angle)), 7, milk.cg())
         }

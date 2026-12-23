@@ -72,7 +72,7 @@ private final class OrbitPanel: NSPanel {
         dial.wantsLayer = true
     }
 
-    func display(_ snapshot: ApplicationList.Snapshot, in frame: CGRect) {
+    func display(_ snapshot: ApplicationList.Snapshot, in frame: CGRect, centerArt: CenterArt) {
         let layout = snapshot.session.layout
         let rect = layout.dialFrame(in: frame)
         let pad = DialBackdrop.padding
@@ -89,7 +89,8 @@ private final class OrbitPanel: NSPanel {
         }
         dial.frame = glass.bounds
         dial.show(
-            items: snapshot.items, layout: layout, selected: snapshot.session.selected, edition: Edition())
+            items: snapshot.items, layout: layout, selected: snapshot.session.selected, edition: Edition(),
+            centerArt: centerArt)
         makeKeyAndOrderFront(nil)
         makeFirstResponder(dial)
         dial.anchorPointer()
@@ -118,6 +119,7 @@ final class SwitchController: NSObject {
     private var windowActivation: Task<Void, Never>?
     private var canChooseWindow = false
     var pointerEnabled = true
+    var centerArt: CenterArt = .paper
     var windowSelection = false {
         didSet {
             if oldValue && !windowSelection { cancel() }
@@ -255,7 +257,7 @@ final class SwitchController: NSObject {
         // prompt here, and leave the quick switch path free of window discovery.
         canChooseWindow = windowSelection && AXIsProcessTrusted()
         panel.dial.hoverEnabled = pointerEnabled
-        panel.display(snapshot, in: visibleFrame)
+        panel.display(snapshot, in: visibleFrame, centerArt: centerArt)
         findWindows()
         lastClockCheck = now
         outside = NSEvent.addGlobalMonitorForEvents(matching: [

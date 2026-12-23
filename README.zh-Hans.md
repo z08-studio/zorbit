@@ -6,22 +6,22 @@
 
 <p align="center">
   <strong>一款从老式拨号电话得到灵感的 macOS 应用切换器。</strong><br>
-  轻按切回，按住选择。圆盘中央的风景，跟着一天的光线慢慢变化。
+  轻按切回，按住选择。每换一个应用，圆心的叠纸就折出新的形状。
 </p>
 
 <p align="center">
-  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
   <a href="https://github.com/z08-studio/zorbit/releases">更新记录</a> ·
   <a href="README.md">English</a>
 </p>
 
 <p align="center">
-  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="亮边从 Safari 转向 zTodo，再到访达，随后反向转回。按住期间，十二个应用图标都留在原位。">
+  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="从 Safari 切到 zTodo 再切回，日蚀和山脊的形状随之变化。十二个图标留在原位。">
 </p>
 
 ## 先试一次
 
-[下载 zOrbit 1.2.0](https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
+[下载 zOrbit 1.3.0](https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
 
 解压 ZIP，把 **zOrbit** 拖进 **Applications（应用程序）**，再从那里启动。升级时先退出旧版，原有设置会保留。打开两个常用应用，轻按一下 <kbd>⌥</kbd> <kbd>Tab</kbd>，圆盘还没出现就能切回上一个应用。
 
@@ -35,11 +35,17 @@
 | 松开 Option | 切换到选中的应用 |
 | 按 <kbd>Esc</kbd> | 取消，留在原来的应用 |
 
-点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-guide-zh-Hans.html)，在浏览器里试着切换时间和日期。
+点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-guide-zh-Hans.html)，在浏览器里看纸雕动效和每日风景。
+
+## 纸雕日蚀
+
+按住 Option，用 Tab 从 Safari 走到下一个应用，再按 Shift Tab 回到 Safari。图标还在原位，圆心的日蚀、折边和山脊已经换了形状。连按时，纸层会顺着当前的动作继续折叠。展开窗口列表时，画面会停稳，方便读标题。
+
+1.3.0 默认使用「纸雕日蚀」。喜欢原来的光影，可以在「设置 → 圆心图案」选择「每日风景」。打开 macOS 的「减少动态效果」后，纸形会直接切换。
 
 ## 同一个应用开了好几个窗口
 
-**1.2.0 新增，默认关闭。** 在「设置 → 选择应用窗口」中开启，并允许 zOrbit 使用 macOS 辅助功能。未授权时仍能照常切换应用。
+**默认关闭。** 在「设置 → 选择应用窗口」中开启，并允许 zOrbit 使用 macOS 辅助功能。未授权时仍能照常切换应用。
 
 比如 Safari 有三个窗口。按住 Option，用 Tab 选到 Safari，应用名下方会显示窗口数。直接松手仍会回到 Safari。想去另一个窗口，可以这样选。
 
@@ -71,7 +77,7 @@ swift run -c release OrbitStudio interactive --windows
 
 [从备忘录到 Safari 的三条路径](Documentation/Ordering.zh-Hans.md) · [查看排序代码](Sources/OrbitCore/SwitchOrder.swift)
 
-## 一天里的三种光
+## 每日风景里的三种光
 
 <p align="center">
   <img src="Design/Proofs/Morning.png" width="31%" alt="06:52，晨雾里的远山，选中 Safari">

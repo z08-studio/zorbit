@@ -31,12 +31,12 @@ extension CGContext {
             gradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
     }
 
-    func radial(_ colors: [CGColor], center: CGPoint, radius: CGFloat) {
+    func radial(_ colors: [CGColor], center: CGPoint, radius: CGFloat, at stops: [CGFloat]? = nil) {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         guard
             let gradient = CGGradient(
                 colorsSpace: space, colors: colors as CFArray,
-                locations: nil)
+                locations: stops)
         else { return }
         drawRadialGradient(
             gradient, startCenter: center, startRadius: 0,

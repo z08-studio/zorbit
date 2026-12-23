@@ -15,6 +15,7 @@ final class Preview {
     private var index = 1
     private var time = 1120
     private var day = 20261218
+    private var centerArt: CenterArt = .paper
     private var keys: Any?
     private var showWindows = false
     private let sizes = [3, 12, 30]
@@ -59,8 +60,9 @@ final class Preview {
             guard let self else { return e }
             switch e.charactersIgnoringModifiers {
             case "s": index = (index + 1) % sizes.count; update()
-            case "t": time = (time + 180) % 1440; update(keep: true)
-            case "d": day += 1; update(keep: true)
+            case "p": centerArt = centerArt == .paper ? .daylight : .paper; update(keep: true)
+            case "t": centerArt = .daylight; time = (time + 180) % 1440; update(keep: true)
+            case "d": centerArt = .daylight; day += 1; update(keep: true)
             case "w": self.showWindows.toggle(); update(keep: true)
             case "q": NSApp.terminate(nil)
             default: return e
@@ -106,11 +108,11 @@ final class Preview {
             x: (760 - diameter) / 2, y: (610 - diameter) / 2, width: diameter, height: diameter)
         dial.show(
             items: subset, layout: session.layout, selected: selected,
-            edition: Edition(day: day, minute: time))
+            edition: Edition(day: day, minute: time), centerArt: centerArt)
         select()
         window.title =
             localized(
-                "zOrbit Studio   ·   Tab  Select    W  Windows    S  Size    T  Time    D  Date    Esc  Close",
-                "zOrbit 预览   ·   Tab  选应用    W  窗口    S  尺寸    T  时间    D  日期    Esc  退出")
+                "zOrbit Studio   ·   Tab Select    P Art    W Windows    S Size    T Time    D Date    Esc Close",
+                "zOrbit 预览   ·   Tab 选应用    P 图案    W 窗口    S 尺寸    T 时间    D 日期    Esc 退出")
     }
 }
