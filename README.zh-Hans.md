@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0.dmg"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
   <a href="https://github.com/z08-studio/zorbit/releases">更新记录</a> ·
   <a href="README.md">English</a>
 </p>
@@ -21,9 +21,9 @@
 
 ## 先试一次
 
-[下载 zOrbit 1.1.0](https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0.dmg)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。应用和安装包都已用 Developer ID 签名，并通过 Apple 公证。
+[下载 zOrbit 1.2.0](https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
 
-打开 DMG，把 **zOrbit** 拖进 **Applications（应用程序）**，再从那里启动。打开两个常用应用，轻按一下 <kbd>⌥</kbd> <kbd>Tab</kbd>，圆盘还没出现就能切回上一个应用。
+解压 ZIP，把 **zOrbit** 拖进 **Applications（应用程序）**，再从那里启动。升级时先退出旧版，原有设置会保留。打开两个常用应用，轻按一下 <kbd>⌥</kbd> <kbd>Tab</kbd>，圆盘还没出现就能切回上一个应用。
 
 想换到别的应用，就按住 **Option** 不放。每个应用占一格，同一个应用的多个窗口共用一个图标。
 
@@ -35,11 +35,11 @@
 | 松开 Option | 切换到选中的应用 |
 | 按 <kbd>Esc</kbd> | 取消，留在原来的应用 |
 
-点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0-guide-zh-Hans.html)，在浏览器里试着切换时间和日期。
+点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-guide-zh-Hans.html)，在浏览器里试着切换时间和日期。
 
 ## 同一个应用开了好几个窗口
 
-**1.2.0 源码版新增，默认关闭。** 上面的 1.1.0 安装包仅支持应用切换。 在「设置 → 选择应用窗口」中开启，并允许 zOrbit 使用 macOS 辅助功能。未授权时仍能照常切换应用。
+**1.2.0 新增，默认关闭。** 在「设置 → 选择应用窗口」中开启，并允许 zOrbit 使用 macOS 辅助功能。未授权时仍能照常切换应用。
 
 比如 Safari 有三个窗口。按住 Option，用 Tab 选到 Safari，应用名下方会显示窗口数。直接松手仍会回到 Safari。想去另一个窗口，可以这样选。
 

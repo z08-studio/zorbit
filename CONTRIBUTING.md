@@ -77,3 +77,19 @@ REQUIRE_NOTARIZATION=1 make verify
 ```
 
 The release script requests secure timestamps, submits the app and then the disk image, staples both tickets and checks both artifacts with Gatekeeper. The checksum is generated after stapling. Publish the verified DMG and matching checksum from the same tagged source. Update the links in both READMEs when changing the release version.
+
+### Publishing a notarized app as a ZIP
+
+For a direct download like 1.2.0, export the notarized universal app from Xcode using Developer ID. Place the exported bundle at the repository root and check its ticket before packaging it. Include only the app in the ZIP.
+
+```sh
+xcrun stapler validate zOrbit.app
+version="$(plutil -extract CFBundleShortVersionString raw -o - Packaging/Info.plist)"
+file="zOrbit-$version-macOS.zip"
+mkdir -p dist
+ditto -c -k --keepParent --norsrc --noextattr zOrbit.app "dist/$file"
+(cd dist && shasum -a 256 "$file" > "$file.sha256")
+REQUIRE_NOTARIZATION=1 ZORBIT_COMPARE_APP=1 Scripts/verify.sh "dist/$file"
+```
+
+The verifier unpacks the archive, compares the app with the export, checks both architectures and validates the app signature and ticket. Publish the ZIP with its matching checksum. Point both READMEs and the offline guide at the selected distribution format.

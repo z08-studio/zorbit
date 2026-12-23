@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0.dmg"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-macOS.zip"><strong>Download for Mac</strong></a> ·
   <a href="https://github.com/z08-studio/zorbit/releases">Release notes</a> ·
   <a href="README.zh-Hans.md">简体中文</a>
 </p>
@@ -21,9 +21,9 @@
 
 ## Take it for a spin
 
-[Download zOrbit 1.1.0](https://github.com/z08-studio/zorbit/releases/download/v1.1.0/zOrbit-1.1.0.dmg) for **macOS 14 or later**, on Apple silicon or Intel. The app and disk image are signed with Developer ID and notarized by Apple.
+[Download zOrbit 1.2.0](https://github.com/z08-studio/zorbit/releases/download/v1.2.0/zOrbit-1.2.0-macOS.zip) for **macOS 14 or later**, on Apple silicon or Intel. The ZIP contains the universal app, signed with Developer ID and notarized by Apple.
 
-Open the disk image, drag **zOrbit** into **Applications**, then launch it from there. With two or more apps open, try a quick <kbd>⌥</kbd> <kbd>Tab</kbd>. You’ll switch straight back to the previous app, before the dial appears.
+Unzip the download, drag **zOrbit** into **Applications**, then launch it from there. If you’re upgrading, quit the old copy first. Your settings carry over. With two or more apps open, try a quick <kbd>⌥</kbd> <kbd>Tab</kbd>. You’ll switch straight back to the previous app, before the dial appears.
 
 Keep **Option** held for a moment to see the dial. Each running app gets one slot, even if it has several windows.
 
@@ -39,7 +39,7 @@ The **orbit icon in the menu bar** opens settings. You can turn off pointer sele
 
 ## Choose a window within an app
 
-**Available in the 1.2.0 source build, off by default.** The 1.1.0 installer above supports app switching only. Turn on **Settings → Choose individual windows** and allow Accessibility access. You can still switch apps without granting access.
+**New in 1.2.0, off by default.** Turn on **Settings → Choose individual windows** and allow Accessibility access. You can still switch apps without granting access.
 
 Say Safari has three windows. Hold Option and move to Safari. The count appears under its name. Release as usual to switch apps, or choose a particular window.
 
