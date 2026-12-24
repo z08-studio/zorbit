@@ -1,7 +1,9 @@
 import Foundation
 
 public enum CenterArt: String, Sendable {
-    case paper, daylight
+    case ink, paper, daylight
+
+    public static let standard: CenterArt = .ink
 }
 
 /// Coordinates are fractions of the aperture diameter. The renderer and

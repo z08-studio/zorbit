@@ -24,13 +24,15 @@ func windowGeometry() throws {
 }
 
 @MainActor
-private func makeDial() -> DialView {
+private func makeDial(_ art: CenterArt = .standard) -> DialView {
     _ = NSApplication.shared
     let icon = NSImage(size: .init(width: 32, height: 32))
     let items = (0..<12).map { OrbitItem(id: "\($0)", name: "App \($0)", icon: icon) }
     let layout = OrbitLayout(count: items.count, shortEdge: 900)
     let dial = DialView(frame: CGRect(x: 0, y: 0, width: layout.diameter, height: layout.diameter))
-    dial.show(items: items, layout: layout, selected: 2, edition: Edition(day: 20261218, minute: 1120))
+    dial.show(
+        items: items, layout: layout, selected: 2, edition: Edition(day: 20261218, minute: 1120),
+        centerArt: art)
     return dial
 }
 
@@ -44,7 +46,7 @@ private func key(_ code: UInt16, flags: NSEvent.ModifierFlags = [.option]) -> NS
 @Test("Only a new app selection advances the paper while navigating windows")
 @MainActor
 func paperSelection() throws {
-    let dial = makeDial()
+    let dial = makeDial(.paper)
     let first = try #require(dial.paperShape(at: .infinity))
     var index = 2
     dial.onStep = { [weak dial] delta in
@@ -220,4 +222,35 @@ func windowClicks() throws {
     #expect(confirmations == 2)
     #expect(appSelections == 1)
     dial.clear()
+}
+
+@Test("The default dial keeps the print still and stops ripples when reading windows or dismissing")
+@MainActor
+func inkSelection() throws {
+    #expect(CenterArt.standard == .ink)
+    let dial = makeDial()
+    let layers = try #require(dial.ripples.layer?.sublayers)
+    let expected = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 2
+    func running() -> Int { layers.filter { $0.animation(forKey: "ripple") != nil }.count }
+    #expect(running() == expected)
+    #expect(dial.paperShape(at: .infinity) == nil)
+    dial.offerWindows(WindowPicker(minimized: [false, true]))
+    #expect(running() == expected)
+    dial.keyDown(with: key(125))
+    #expect(running() == 0)
+    #expect(dial.selectedWindow == 1)
+    dial.select(2, viaPointer: true)
+    #expect(running() == 0)
+    dial.select(3)
+    #expect(dial.accessibilityLabel() == "App 3")
+    #expect(dial.selectedWindow == nil)
+    #expect(running() == expected)
+    dial.clear()
+    #expect(running() == 0)
+    for previous in [CenterArt.paper, .daylight] {
+        let other = makeDial(previous)
+        other.select(4)
+        #expect(other.ripples.layer?.sublayers?.allSatisfy { $0.animationKeys()?.isEmpty != false } == true)
+        other.clear()
+    }
 }

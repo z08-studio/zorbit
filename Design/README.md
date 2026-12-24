@@ -14,9 +14,15 @@ The three studies below use the same twelve icons, time of day and selected app.
 
 We kept the landscape from the first study and the directional highlight from the lens. At switching speed, the unbroken dark area behind the name mattered more than the fine engraved lines. The crescent is drawn on a separate layer. During a short move it travels for about 105 milliseconds while the selected icon and name update immediately. Reduce Motion skips that interpolation.
 
+## Ink Mountains
+
+In the default artwork, the mountain print stays still. [Ink Mountains](../Sources/OrbitKit/InkMountains.swift) caches the teal paper and the print at the current dial size. The icons, focus mark, app name and window list stay independent of that image.
+
+[Two ripples](../Sources/OrbitKit/Ripples.swift) move outward over about two seconds. A new choice replaces the previous pair. The ripples share one texture, have no hit targets and stop when the window list opens. Reduce Motion keeps the dial still.
+
 ## Paper Eclipse
 
-The default center is cut from an amber sheet, a folded indigo disc and four ridges. Each time the highlighted app changes, [PaperMotion](../Sources/OrbitCore/Paper.swift) chooses a new fold and checks that the sun, sky and dark disc remain visible. The last six folds guide the next choice. Returning to an app can give it a different silhouette.
+This center is cut from an amber sheet, a folded indigo disc and four ridges. Each time the highlighted app changes, [PaperMotion](../Sources/OrbitCore/Paper.swift) chooses a new fold and checks that the sun, sky and dark disc remain visible. The last six folds guide the next choice. Returning to an app can give it a different silhouette.
 
 [CutPaper](../Sources/OrbitKit/CutPaper.swift) projects the folded cap around its crease and draws the shadow beneath it. The layers settle in about half a second. Pressing Tab again preserves their position and velocity. A window list settles the paper immediately. Reduce Motion keeps the shape changes and skips the animation.
 
@@ -34,11 +40,12 @@ The ring grows with the number of open apps. Its diameter is limited to **520 pt
 
 ## Try a variation
 
-Run `make preview`. Press P to toggle the center artwork, S to change the number of apps, T to advance the time, D to change the date, or Tab to move. The preview uses a fixed roster so you can compare the artwork. It never activates another app.
+Run `make preview`. Press P to cycle through the three artworks, S to change the number of apps, T to advance the time, D to change the date, or Tab to move. The preview uses a fixed roster so you can compare the artwork. It never activates another app.
 
 For sample renders in a separate directory, run the following commands from the repository root. Available system icons vary across Macs.
 
 ```sh
+swift run -c release OrbitStudio ink Local/InkProofs --system-only
 swift run -c release OrbitStudio proofs Local/Proofs --system-only
 swift run -c release OrbitStudio studies Local/Studies --system-only
 swift run -c release OrbitStudio ordering Local/Ordering --steps
@@ -48,11 +55,13 @@ The README animation uses the native dial renderer over an illustrated backgroun
 
 ## 简体中文
 
-老式拨号电话上，每个指孔的间隔都一样。zOrbit 借用了这种节奏。按一次 Tab，选择走一格。按住期间，图标留在原处，亮边指向新的目标，圆心的叠纸也随之变化。
+老式拨号电话上，每个指孔的间隔都一样。zOrbit 借用了这种节奏。按一次 Tab，选择走一格。按住期间，图标留在原处，亮边指向新的目标。
 
 最初的三个方向分别是日蚀版画、轨道蚀刻和光学透镜。上面的对照图用了同一批应用、同一个时刻和同一个选中项。把颜色拿掉后，版画里应用名称下方的暗色留白仍然很清楚。最后保留了它的风景，再借用透镜方案里会指向目标的亮边。
 
 圆心边缘那弯亮光和图标内侧的短弧指向同一个方向。按键时名称和选中框立即更新，亮边用约 105 毫秒跟上。系统开启「减少动态效果」后，亮边也直接到位。
+
+默认的「青山入墨」把山景固定在圆心，图标下方的纸纹从青绿过渡到深蓝。圆盘出现或选中另一个应用时，两道同心水纹缓缓向外散开，约两秒后消失。连按时只保留最后一组水纹，打开窗口列表或开启「减少动态效果」后水纹停止。
 
 「纸雕日蚀」在每次换选应用时重新安排日蚀、折边和山脊。它会参考最近六个纸形来减少重复。连按时，纸层从当前位置顺势转向，约半秒后停稳。打开窗口列表或开启「减少动态效果」时，纸层立即到位。
 

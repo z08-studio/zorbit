@@ -80,6 +80,7 @@ struct SettingsView: View {
                 Text(localized("Center artwork", "圆心图案"))
                 Spacer()
                 Picker(localized("Center artwork", "圆心图案"), selection: $preferences.centerArt) {
+                    Text(localized("Ink Mountains", "青山入墨")).tag(CenterArt.ink)
                     Text(localized("Paper Eclipse", "纸雕日蚀")).tag(CenterArt.paper)
                     Text(localized("Daily Landscape", "每日风景")).tag(CenterArt.daylight)
                 }

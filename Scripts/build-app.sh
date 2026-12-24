@@ -12,6 +12,8 @@ executable="$app/Contents/MacOS/zOrbit"
 mkdir -p "$resources" "$app/Contents/MacOS"
 swift build -c release --product OrbitStudio
 studio="$(swift build -c release --show-bin-path)/OrbitStudio"
+artwork="$(dirname "$studio")/zOrbit_OrbitKit.bundle"
+ditto "$artwork" "$resources/zOrbit_OrbitKit.bundle"
 "$studio" icons "$stage/zOrbit.iconset"
 iconutil -c icns "$stage/zOrbit.iconset" -o "$resources/zOrbit.icns"
 if [[ "${TEST_BUNDLE:-0}" == roster ]]; then

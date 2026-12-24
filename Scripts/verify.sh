@@ -60,6 +60,10 @@ test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")"
 test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$expected"
 test "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == "$build"
 test -s "$app/Contents/Resources/zOrbit.icns"
+for sheet in Dawn InkPaper; do
+    cmp "Sources/OrbitKit/Resources/$sheet.png" \
+        "$app/Contents/Resources/zOrbit_OrbitKit.bundle/Contents/Resources/$sheet.png"
+done
 codesign --verify --strict --deep --all-architectures "$app"
 archs="$(lipo -archs "$app/Contents/MacOS/zOrbit")"
 for arch in arm64 x86_64; do

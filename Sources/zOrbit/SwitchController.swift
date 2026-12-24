@@ -13,16 +13,17 @@ extension NSScreen {
 /// desktops. Draw the circular shadow explicitly, outside the masked material.
 @MainActor
 private final class DialBackdrop: NSView {
-    static let padding: CGFloat = 24
+    var ink = false
+    var padding: CGFloat { ink ? RippleView.padding : 24 }
     var cancelled: (() -> Void)?
     override var isOpaque: Bool { false }
     override func draw(_ dirtyRect: NSRect) {
         guard let g = NSGraphicsContext.current?.cgContext else { return }
-        let rect = bounds.insetBy(dx: Self.padding, dy: Self.padding)
+        let rect = bounds.insetBy(dx: padding, dy: padding)
         g.saveGState()
         g.setShadow(
-            offset: CGSize(width: 0, height: -5), blur: 16,
-            color: NSColor.black.withAlphaComponent(0.4).cgColor)
+            offset: CGSize(width: 0, height: ink ? -2 : -5), blur: ink ? 8 : 16,
+            color: NSColor.black.withAlphaComponent(ink ? 0.17 : 0.4).cgColor)
         g.setFillColor(NSColor.black.withAlphaComponent(0.94).cgColor)
         g.fillEllipse(in: rect.insetBy(dx: 0.6, dy: 0.6))
         g.restoreGState()
@@ -66,6 +67,7 @@ private final class OrbitPanel: NSPanel {
         backdrop.wantsLayer = true
         backdrop.cancelled = { [weak self] in self?.dial.onCancel?() }
         contentView = backdrop
+        backdrop.addSubview(dial.ripples)
         backdrop.addSubview(glass)
         glass.addSubview(dial)
         dial.autoresizingMask = [.width, .height]
@@ -75,9 +77,11 @@ private final class OrbitPanel: NSPanel {
     func display(_ snapshot: ApplicationList.Snapshot, in frame: CGRect, centerArt: CenterArt) {
         let layout = snapshot.session.layout
         let rect = layout.dialFrame(in: frame)
-        let pad = DialBackdrop.padding
+        backdrop.ink = centerArt == .ink
+        let pad = backdrop.padding
         setFrame(rect.insetBy(dx: -pad, dy: -pad), display: false)
         backdrop.needsDisplay = true
+        dial.ripples.frame = backdrop.bounds
         glass.frame = NSRect(origin: CGPoint(x: pad, y: pad), size: rect.size)
         glass.layer?.cornerRadius = layout.radius
         if glass.maskImage?.size != rect.size {
@@ -119,7 +123,9 @@ final class SwitchController: NSObject {
     private var windowActivation: Task<Void, Never>?
     private var canChooseWindow = false
     var pointerEnabled = true
-    var centerArt: CenterArt = .paper
+    var centerArt: CenterArt = .standard {
+        didSet { panel.dial.prepare(centerArt) }
+    }
     var windowSelection = false {
         didSet {
             if oldValue && !windowSelection { cancel() }

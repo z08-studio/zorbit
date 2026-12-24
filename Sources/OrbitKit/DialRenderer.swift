@@ -3,15 +3,38 @@ import OrbitCore
 
 @MainActor
 public final class DialRenderer {
-    private let artwork = Artwork()
+    private lazy var artwork = Artwork()
     private let milk = Ink(0xfff6df)
     private let black = Ink(0x040915)
 
     // Design studies can substitute a print. Selection, label and icon geometry
     // stay identical so a comparison is about the artwork, not hit targets.
     public typealias Paper = @MainActor (CGContext, CGRect, CGFloat) -> Void
-    private let paper: Paper?
-    public init(paper: Paper? = nil) { self.paper = paper }
+    private enum Background {
+        case ink(InkMountains)
+        case glass(Paper?)
+    }
+    private let background: Background
+
+    private var isInk: Bool {
+        if case .ink = background { return true }
+        return false
+    }
+
+    public init(paper: Paper? = nil) {
+        background = .glass(paper)
+    }
+
+    public init(centerArt: CenterArt) {
+        switch centerArt {
+        case .ink: background = .ink(InkMountains())
+        case .paper:
+            background = .glass { g, rect, angle in
+                CutPaper.draw(g, in: rect, shape: .opening, angle: angle)
+            }
+        case .daylight: background = .glass(nil)
+        }
+    }
 
     /// Offscreen equivalent of the live paper layer, for reproducible proofs.
     package static func eclipse(_ shape: PaperShape) -> DialRenderer {
@@ -29,46 +52,15 @@ public final class DialRenderer {
         let radius = layout.radius
         let r = layout.core
         let page = layout.page(of: selected)
-        let coreAngle = layout.angle(of: selected)
-        let palette = edition.light
-        let foil = palette.foil.mix(item.color, 0.13)
-        let highlight = highContrast ? Ink(0xffffff) : milk.mix(item.color, 0.135)
-        let width = highContrast ? 1.6 : 0.8
+        let tint = isInk ? InkMountains.ivory.mix(item.color, 0.045) : milk.mix(item.color, 0.135)
+        let highlight = highContrast ? Ink(0xffffff) : tint
 
-        rim(
-            g, item: item, layout: layout, selected: selected, palette: palette, foil: foil,
-            solid: solid, highContrast: highContrast)
-
-        g.isolated {
-            g.setShadow(offset: .zero, blur: 9, color: black.cg(0.7))
-            g.fillCircle(center, r, black.cg())
-        }
-        if let paper {
-            g.isolated {
-                g.clipCircle(center, r)
-                paper(g, CGRect(center: center, radius: r), coreAngle)
-                if windows?.selected == nil && (windows != nil || layout.pageCount > 1) {
-                    // A count or page indicator moves the title above the dark foreground.
-                    let y = center.y + r * (windows == nil ? 0.49 : 0.25)
-                    g.linear(
-                        [black.cg(0), black.cg(highContrast ? 0.87 : 0.60), black.cg(0.18)],
-                        from: CGPoint(x: center.x, y: y - r * 0.42),
-                        to: CGPoint(x: center.x, y: y + r * 0.5), at: [0, 0.45, 1])
-                }
-            }
-        } else {
-            let art = artwork.printLayer(edition, diameter: r * 2, scale: scale)
-            art.draw(
-                in: CGRect(center: center, radius: r), from: .zero, operation: .sourceOver,
-                fraction: 1, respectFlipped: true, hints: nil)
-            if !highContrast { artwork.printMark(g, item: item, center: center, radius: r, angle: coreAngle) }
-        }
-        g.setLineWidth(width)
-        g.setStrokeColor(foil.cg(highContrast ? 0.85 : 0.46))
-        g.strokeEllipse(in: CGRect(center: center, radius: r))
+        paintBackground(
+            g, layout: layout, item: item, selected: selected, edition: edition, scale: scale,
+            highContrast: highContrast, solid: solid, windows: windows)
         if includeLight {
             paintLight(
-                g, layout: layout, selected: selected, angle: coreAngle, color: item.color,
+                g, layout: layout, selected: selected, angle: layout.angle(of: selected), color: item.color,
                 highContrast: highContrast)
         }
 
@@ -100,13 +92,74 @@ public final class DialRenderer {
         }
     }
 
+    private func paintBackground(
+        _ g: CGContext, layout: OrbitLayout, item: OrbitItem, selected: Int,
+        edition: Edition, scale: CGFloat, highContrast: Bool, solid: Bool, windows: WindowPicker?
+    ) {
+        let center = layout.center, r = layout.core
+        let aperture = CGRect(center: center, radius: r)
+        let foil: Ink
+        switch background {
+        case .ink(let mountains):
+            foil = InkMountains.foil
+            mountains.draw(
+                g, layout: layout, selected: selected, pigment: item.color,
+                scale: scale, highContrast: highContrast)
+        case .glass(let paper):
+            let palette = edition.light
+            foil = palette.foil.mix(item.color, 0.13)
+            rim(
+                g, item: item, layout: layout, selected: selected, palette: palette, foil: foil,
+                solid: solid, highContrast: highContrast)
+            g.isolated {
+                g.setShadow(offset: .zero, blur: 9, color: black.cg(0.7))
+                g.fillCircle(center, r, black.cg())
+            }
+            let angle = layout.angle(of: selected)
+            if let paper {
+                g.isolated {
+                    g.clipCircle(center, r)
+                    paper(g, aperture, angle)
+                }
+            } else {
+                let art = artwork.printLayer(edition, diameter: r * 2, scale: scale)
+                art.draw(
+                    in: aperture, from: .zero, operation: .sourceOver,
+                    fraction: 1, respectFlipped: true, hints: nil)
+                if !highContrast { artwork.printMark(g, item: item, center: center, radius: r, angle: angle) }
+            }
+        }
+
+        // A count or page indicator moves the title above the dark foreground.
+        if windows?.selected == nil && (windows != nil || layout.pageCount > 1) {
+            let y = center.y + r * (windows == nil ? 0.49 : 0.25)
+            g.isolated {
+                g.clipCircle(center, r)
+                switch background {
+                case .ink:
+                    InkMountains.shadeTitle(g, center: center, y: y, radius: r, highContrast: highContrast)
+                case .glass(.some):
+                    g.linear(
+                        [black.cg(0), black.cg(highContrast ? 0.87 : 0.60), black.cg(0.18)],
+                        from: CGPoint(x: center.x, y: y - r * 0.42),
+                        to: CGPoint(x: center.x, y: y + r * 0.5), at: [0, 0.45, 1])
+                case .glass(nil): break
+                }
+            }
+        }
+        let edge = highContrast ? 0.85 : (isInk ? 0.50 : 0.46)
+        g.setLineWidth(highContrast ? 1.6 : (isInk ? 0.75 : 0.8))
+        g.setStrokeColor(foil.cg(edge))
+        g.strokeEllipse(in: aperture)
+    }
+
     package func paintLight(
         _ g: CGContext, layout: OrbitLayout, selected: Int, angle: CGFloat, color: Ink,
         highContrast: Bool
     ) {
         let count = layout.pages[layout.page(of: selected)].count
         let radius = layout.core
-        let highlight = highContrast ? Ink(0xffffff) : milk.mix(color, 0.135)
+        let highlight = highContrast ? Ink(0xffffff) : milk.mix(isInk ? Ink(0xe4f7ff) : color, 0.135)
         g.isolated {
             if !highContrast { g.setShadow(offset: .zero, blur: 6, color: highlight.cg(0.66)) }
             let half = min(0.52, 2.9 / CGFloat(count) + 0.055)
@@ -141,10 +194,19 @@ public final class DialRenderer {
         g.strokeEllipse(in: CGRect(center: center, radius: radius))
     }
 
+    private struct FocusStyle {
+        let fillAlpha, borderAlpha, borderWidth, arcWidth: CGFloat
+
+        static let ink = FocusStyle(fillAlpha: 0.205, borderAlpha: 0.97, borderWidth: 1.29, arcWidth: 2.45)
+        static let glass = FocusStyle(fillAlpha: 0.245, borderAlpha: 0.80, borderWidth: 1.05, arcWidth: 2.5)
+        static let contrast = FocusStyle(fillAlpha: 0.94, borderAlpha: 1, borderWidth: 2.4, arcWidth: 4)
+    }
+
     private func paintOrbit(
         _ g: CGContext, items: [OrbitItem], layout: OrbitLayout,
         selected: Int, highlight: Ink, highContrast: Bool
     ) {
+        let style: FocusStyle = highContrast ? .contrast : (isInk ? .ink : .glass)
         let slots = layout.pages[layout.page(of: selected)]
         let center = layout.center, angle = layout.angle(of: selected), r = layout.core
         let target = layout.position(of: selected)
@@ -154,16 +216,22 @@ public final class DialRenderer {
             let halo = CGPath(
                 roundedRect: rect, cornerWidth: haloRadius * 0.78,
                 cornerHeight: haloRadius * 0.78, transform: nil)
+            if isInk && !highContrast {
+                g.setShadow(offset: .zero, blur: 3, color: InkMountains.shadow.cg(0.40))
+            }
             g.addPath(halo)
-            g.setFillColor(highlight.cg(highContrast ? 0.94 : 0.245))
+            g.setFillColor(highlight.cg(style.fillAlpha))
             g.fillPath()
             g.addPath(halo)
-            g.setLineWidth(highContrast ? 2.4 : 1.05)
-            g.setStrokeColor(highlight.cg(highContrast ? 1 : 0.80))
+            g.setLineWidth(style.borderWidth)
+            g.setStrokeColor(highlight.cg(style.borderAlpha))
             g.strokePath()
             g.setLineCap(.round)
             let half = min(0.17, 1.8 / CGFloat(slots.count))
-            g.setLineWidth(highContrast ? 4.0 : 2.5)
+            if isInk && !highContrast {
+                g.setShadow(offset: .zero, blur: 1.5, color: InkMountains.shadow.cg(0.44))
+            }
+            g.setLineWidth(style.arcWidth)
             g.setStrokeColor(highlight.cg())
             g.addArc(
                 center: center, radius: r + (layout.rimWidth * 0.064),
@@ -177,14 +245,18 @@ public final class DialRenderer {
             let iconRadius = layout.iconSize * (index == selected ? 0.535 : 0.48)
             let iconFrame = CGRect(center: layout.position(of: index), radius: iconRadius)
             g.isolated {
-                g.setShadow(offset: CGSize(width: 0, height: -1), blur: 3, color: black.cg(0.42))
+                if isInk {
+                    g.setShadow(
+                        offset: .init(width: 0, height: -1.1), blur: 3.3, color: InkMountains.shadow.cg(0.39))
+                } else {
+                    g.setShadow(offset: CGSize(width: 0, height: -1), blur: 3, color: black.cg(0.42))
+                }
                 icon.draw(
                     in: iconFrame, from: .zero, operation: .sourceOver,
                     fraction: 1, respectFlipped: true,
                     hints: [.interpolation: NSImageInterpolation.high])
             }
         }
-
     }
 
     func title(
@@ -218,12 +290,15 @@ public final class DialRenderer {
         }
     }
 
-    public func cover(edition: Edition, centerArt: CenterArt = .daylight) -> NSImage {
+    public func cover(edition: Edition, centerArt: CenterArt = .standard) -> NSImage {
         Raster.image(size: .init(width: 226, height: 226)) { g in
             let center = CGPoint(x: 113, y: 113)
             let rim: CGFloat = 94
             let angle: CGFloat = .pi / 3
-            let color = edition.light.foil.mix(milk, 0.44)
+            if centerArt == .ink {
+                InkMountains.drawPaper(g, center: center, radius: rim)
+            }
+            let color = (centerArt == .ink ? InkMountains.foil : edition.light.foil).mix(milk, 0.44)
             g.setLineWidth(1.2)
             g.setStrokeColor(color.cg(0.85))
             g.addArc(
@@ -233,6 +308,11 @@ public final class DialRenderer {
             g.setShadow(offset: .zero, blur: 6, color: black.cg(0.4))
             let rect = CGRect(center: center, radius: 74)
             switch centerArt {
+            case .ink:
+                g.isolated {
+                    g.clipCircle(center, 74)
+                    InkMountains.drawPrint(g, in: rect)
+                }
             case .paper:
                 CutPaper.draw(g, in: rect, shape: .opening, angle: angle)
             case .daylight:

@@ -6,22 +6,22 @@
 
 <p align="center">
   <strong>一款从老式拨号电话得到灵感的 macOS 应用切换器。</strong><br>
-  轻按切回，按住选择。每换一个应用，圆心的叠纸就折出新的形状。
+  轻按切回，按住选择。应用沿着圆环排开，窗口在圆心切换。
 </p>
 
 <p align="center">
-  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
   <a href="https://github.com/z08-studio/zorbit/releases">更新记录</a> ·
   <a href="README.md">English</a>
 </p>
 
 <p align="center">
-  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="从 Safari 切到 zTodo 再切回，日蚀和山脊的形状随之变化。十二个图标留在原位。">
+  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="从 Safari 切到 zTodo 再切回。两圈水纹沿青色圆环向外散开，圆心的山景保持不动。">
 </p>
 
 ## 先试一次
 
-[下载 zOrbit 1.3.0](https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
+[下载 zOrbit 1.4.0](https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
 
 解压 ZIP，把 **zOrbit** 拖进 **Applications（应用程序）**，再从那里启动。升级时先退出旧版，原有设置会保留。打开两个常用应用，轻按一下 <kbd>⌥</kbd> <kbd>Tab</kbd>，圆盘还没出现就能切回上一个应用。
 
@@ -35,13 +35,19 @@
 | 松开 Option | 切换到选中的应用 |
 | 按 <kbd>Esc</kbd> | 取消，留在原来的应用 |
 
-点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-guide-zh-Hans.html)，在浏览器里看纸雕动效和每日风景。
+点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-guide-zh-Hans.html)，在浏览器里看水纹动效，对比三种圆心图案。
+
+## 青山入墨
+
+1.4.0 默认使用「青山入墨」。按住 Option，轻按 Tab。选中框立即移到下一个图标，圆心的山景保持不动，两圈水纹在约两秒内向外散去。连按时只保留最后一组水纹。展开窗口列表或启用 macOS「减少动态效果」后，水纹会停下。
+
+在「设置 → 圆心图案」里也可以选择「纸雕日蚀」或「每日风景」。升级时会保留你之前手动选择的图案。
 
 ## 纸雕日蚀
 
 按住 Option，用 Tab 从 Safari 走到下一个应用，再按 Shift Tab 回到 Safari。图标还在原位，圆心的日蚀、折边和山脊已经换了形状。连按时，纸层会顺着当前的动作继续折叠。展开窗口列表时，画面会停稳，方便读标题。
 
-1.3.0 默认使用「纸雕日蚀」。喜欢原来的光影，可以在「设置 → 圆心图案」选择「每日风景」。打开 macOS 的「减少动态效果」后，纸形会直接切换。
+打开 macOS 的「减少动态效果」后，纸形会直接切换。
 
 ## 同一个应用开了好几个窗口
 

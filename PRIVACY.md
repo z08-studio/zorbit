@@ -10,6 +10,7 @@ zOrbit runs on your Mac without an account. The app contains no analytics, adver
 | Optional window selection | Off by default. With Accessibility access, a visible dial checks ordinary windows of the highlighted app, including its other instances. It checks their roles, main and minimized states and owner processes. Only opening the window list requests titles. Confirming a window can restore and raise it. No screenshots or document contents are requested. | Handles and titles are temporary. Changing apps or dismissing the dial discards the list. Confirmation keeps the target until activation completes. Titles never enter the app order or preferences. |
 | Recent apps | Foreground changes put the previous app under the first Tab. | In memory until quit. |
 | Smart order | Counts transitions from one app identifier to another, including switches outside zOrbit. The count fades as other switches occur. Hovering and cancelling add no evidence. | In memory until you quit or switch away from Smart. |
+| Ink Mountains | Draw the bundled paper and landscape. The two ripples use the system appearance for contrast. | The cached artwork contains no app names, icons, window titles or screen pixels. |
 | Paper Eclipse | Generate a new fold on each selection, independently of the app identifier. | The dial keeps up to six recent shapes in memory to avoid repetition. |
 | Local date, time and icon color | Draw the landscape, change the daylight and tint the selection. | Computed locally. No location lookup. |
 | Preferences | Shortcut, pointer and window selection, order mode, center artwork and whether the welcome window has appeared. | In macOS preferences. Login items and Accessibility grants are managed by macOS. |
@@ -28,7 +29,8 @@ zOrbit 无需账号，在 Mac 本机运行。应用不联网，不发送使用�
 - **选择应用窗口**默认关闭。手动开启且允许辅助功能后，圆盘显示时才会检查所选应用各实例的普通窗口、所属进程、窗口类型、主窗口和最小化状态。展开窗口列表才读取标题。确认后可以恢复并置前指定窗口。换选应用或关闭圆盘就丢弃列表，确认时保留目标直到激活操作结束。标题不写入偏好设置，也不参与排序。无需读取屏幕画面或文档内容。
 - **智能排序**会统计你从哪个应用切换到哪个应用，包括通过其他方式完成的切换。它只在内存里保存有方向的计数。旧搭配会逐渐淡出，浏览和取消不会计入。
 - **清空记录**可在设置中改用「最近使用」或「固定方位」，这会停止学习并清空搭配。退出应用也会清空最近使用顺序。只暂停快捷键时，zOrbit 仍会接收应用切换通知。
+- **青山入墨**使用随应用附带的纸纹和山景。水纹根据系统深浅外观调整明暗，缓存的底图不含应用名、图标、窗口标题或屏幕内容。
 - **纸雕日蚀**在本地生成纸形。圆盘在内存里保留最近至多六个形态以减少重复，纸形与应用标识无关。
 - **偏好设置**会保留快捷键、指针和窗口选择选项、排序方式、圆心图案以及是否已展示欢迎窗口。登录项和辅助功能权限由 macOS 管理。
 - **快捷键**默认用系统热键注册。接管 ⌘ Tab 与选择应用窗口分别开启，共用辅助功能权限。接管模式检查修饰键状态以及 Tab、Esc 的键码，不把按键转换为文字，不保存或发送输入内容。
-- **画面**由本地日期、时间和应用图标中的颜色生成。仓库里的截图和录屏工具仅用于开发测试，安装包内没有这些程序。
+- **每日风景**根据本地日期和时间改变构图与光线，选中标记会参考应用图标的颜色。仓库里的截图和录屏工具仅用于开发测试，安装包内没有这些程序。

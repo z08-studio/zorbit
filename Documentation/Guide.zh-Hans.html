@@ -105,7 +105,8 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
   </div>
   <figure>
     <div class="plate">
-      <img src="../Design/Proofs/Paper.png" alt="纸雕日蚀，靛蓝色折纸覆在橘红色太阳上，选中 Safari">
+      <img src="../Design/Proofs/InkMountains.png" alt="青山入墨，橘红色太阳照着远山和河流，右上方的 Safari 已选中">
+      <img src="../Design/Proofs/Paper.png" alt="纸雕日蚀，靛蓝色折纸覆在橘红色太阳上，选中 Safari" hidden>
       <img src="../Design/Proofs/Morning.png" alt="清晨，薄雾中的橘日，选中 Safari" hidden>
       <img src="../Design/Proofs/Noon.png" alt="正午，浅蓝天色，选中 Safari" hidden>
       <img src="../Design/Proofs/Dusk.png" alt="暮色，朱红夕阳沉入远山，选中 Safari" hidden>
@@ -114,8 +115,9 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
       <img src="../Design/Proofs/Tomorrow.png" alt="第二天同一时间，夕阳倒映在水面，选中 Safari" hidden>
       <img src="../Design/Proofs/Eclipse.png" alt="第三天同一时间，日蚀构图，选中 Safari" hidden>
     </div>
-    <div class="controls" role="group" aria-label="比较纸雕日蚀与不同时间、应用和日期下的每日风景">
-      <button aria-pressed="true" data-caption="纸雕日蚀 · Safari　每换一个应用，叠纸就会变形">纸雕</button>
+    <div class="controls" role="group" aria-label="比较青山入墨、纸雕日蚀和每日风景">
+      <button aria-pressed="true" data-caption="青山入墨 · Safari　山景静止，水纹沿圆环散开">青山</button>
+      <button aria-pressed="false" data-caption="纸雕日蚀 · Safari　每换一个应用，叠纸就会变形">纸雕</button>
       <button aria-pressed="false" data-caption="06:52 · Safari　晨雾里的远山">清晨</button>
       <button aria-pressed="false" data-caption="12:32 · Safari　太阳升高，山影变浅">正午</button>
       <button aria-pressed="false" data-caption="18:40 · Safari　两点钟方向的短弧指向 Safari">暮色</button>
@@ -124,7 +126,7 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
       <button aria-pressed="false" data-caption="次日 18:40 · Safari　换一幅水面落日">第二天</button>
       <button aria-pressed="false" data-caption="第三天 18:40 · Safari　日蚀与细弧">第三天</button>
     </div>
-    <figcaption aria-live="polite">纸雕日蚀 · Safari　每换一个应用，叠纸就会变形</figcaption>
+    <figcaption aria-live="polite">青山入墨 · Safari　山景静止，水纹沿圆环散开</figcaption>
   </figure>
 </section>
 <section id="start">
@@ -145,13 +147,13 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
   </div>
 </section>
 <section id="paper">
-  <h2>再回到 Safari，看看圆心</h2>
-  <p class="more">按住 Option，用 Tab 从 Safari 走到下一个应用，再按 Shift Tab 回到 Safari。图标仍在原位，圆心的折痕、日蚀和山脊已经换了形状。连续按键时，下一次折叠会顺着当前动作开始。展开窗口列表时，纸层停稳，方便读标题。</p>
+  <h2>看圆环外的两道水纹</h2>
+  <p class="more">默认使用「青山入墨」。按住 Option，用 Tab 从 Safari 移到 zTodo，稍停一会儿。选中框和应用名立即更新，山景保持不动。两道同心水纹向外散开，约两秒后消失。连按时只保留最后一组水纹，展开窗口列表时水纹停止。</p>
   <details>
-    <summary>看纸雕日蚀的切换动效</summary>
-    <img src="Images/zOrbit.webp" width="1680" height="861" alt="在 Safari、zTodo 和信息之间来回选择，圆心的纸层随每次选中变化，图标保持原位。">
+    <summary>看「青山入墨」切换动效</summary>
+    <img src="Images/zOrbit.webp" width="1680" height="861" alt="在 Safari 和 zTodo 之间来回切换。山景保持不动，圆盘外浮现两圈水纹，逐渐向外散去。">
   </details>
-  <p class="more">默认使用「纸雕日蚀」。喜欢渐变的光线，可以在「设置 → 圆心图案」选「每日风景」。打开 macOS 的「减少动态效果」后，纸形会直接切换。</p>
+  <p class="more">在「设置 → 圆心图案」里，还可以选择「纸雕日蚀」或「每日风景」。前者在选中另一个应用时折出新的纸形，后者随日期和时间改变构图与光线。开启 macOS 的「减少动态效果」后，水纹关闭，纸形和亮边直接切换。</p>
 </section>
 <section id="windows">
   <h2>在同一个应用里选窗口</h2>
@@ -197,11 +199,11 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
     <details><summary>如何恢复系统切换器？</summary><p>在菜单栏点「暂停快捷键」或「退出 zOrbit」即可停止接管。若要以后也用系统切换器，请在设置里选回 ⌥ Tab。需要撤销授权时，可以在系统设置的辅助功能列表中关闭 zOrbit。</p></details>
     <details><summary>按快捷键没有反应？</summary><p>先确认已经打开至少两个普通应用。检查菜单栏里显示的实际组合键和暂停状态。快捷键被占用时可以选择 ⌥ Space 或 ⌃ ⌥ Tab，也可以直接点「打开圆盘」。</p></details>
     <details><summary>可以在登录时自动启动吗？</summary><p>可以在设置里打开「登录时启动」。如果系统要求批准，点击「检查登录项…」。移除应用前，先关闭这项设置并退出 zOrbit，再将应用移到废纸篓。</p></details>
-    <details><summary>画面从哪里来？</summary><p>「纸雕日蚀」随选择生成新的纸形。「每日风景」用本地日期决定构图，用时间调整光线。两种图案都只在本机绘制，无需联网、定位或录屏。快速往返不会等待绘制，圆盘收起时停止绘制。</p></details>
+    <details><summary>画面从哪里来？</summary><p>「青山入墨」的纸纹和山景随应用一起安装。「纸雕日蚀」随选择生成新的纸形。「每日风景」用本地日期决定构图，用时间调整光线。三种图案都在本机绘制，无需联网、定位或录屏。快速往返不会等待绘制，圆盘收起时停止绘制。</p></details>
   </div>
 </section>
 </main>
-<footer><span>z08 studio　/　zOrbit 1.3.0</span><span>macOS 14 及以上 · Apple 芯片和 Intel Mac</span><a href="#top">回到顶部 ↑</a></footer>
+<footer><span>z08 studio　/　zOrbit 1.4.0</span><span>macOS 14 及以上 · Apple 芯片和 Intel Mac</span><a href="#top">回到顶部 ↑</a></footer>
 <script>
 const pictures = Array.from(document.querySelectorAll('.plate img'))
 const controls = Array.from(document.querySelectorAll('.controls button'))

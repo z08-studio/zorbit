@@ -392,7 +392,7 @@ enum Smoke {
             guard let rect = windows().first?[kCGWindowBounds as String] as? [String: Double],
                 let width = rect["Width"]
             else { return -1 }
-            return width - 48  // two 24 pt shadow margins
+            return width - 2 * 56  // The harness explicitly selects Ink Mountains with 56 pt ripple margins.
         }
         func open(_ diameter: Double) throws {
             try ensureTarget()

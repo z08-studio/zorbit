@@ -6,22 +6,22 @@
 
 <p align="center">
   <strong>A rotary app switcher for macOS.</strong><br>
-  Tap to go back. Hold to choose. A paper eclipse folds into a new shape with each selection.
+  Tap to go back. Hold to choose. Apps sit around the ring and windows appear in the center.
 </p>
 
 <p align="center">
-  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-macOS.zip"><strong>Download for Mac</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-macOS.zip"><strong>Download for Mac</strong></a> ·
   <a href="https://github.com/z08-studio/zorbit/releases">Release notes</a> ·
   <a href="README.zh-Hans.md">简体中文</a>
 </p>
 
 <p align="center">
-  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="The paper eclipse and hills change as the highlight moves from Safari to zTodo and back. All twelve icons stay in place.">
+  <img src="Documentation/Images/zOrbit.webp" width="100%" alt="The highlight moves between Safari and zTodo. Two ripples spread beyond the teal ring while the mountain landscape stays still.">
 </p>
 
 ## Take it for a spin
 
-[Download zOrbit 1.3.0](https://github.com/z08-studio/zorbit/releases/download/v1.3.0/zOrbit-1.3.0-macOS.zip) for **macOS 14 or later**, on Apple silicon or Intel. The ZIP contains the universal app, signed with Developer ID and notarized by Apple.
+[Download zOrbit 1.4.0](https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-macOS.zip) for **macOS 14 or later**, on Apple silicon or Intel. The ZIP contains the universal app, signed with Developer ID and notarized by Apple.
 
 Unzip the download, drag **zOrbit** into **Applications**, then launch it from there. If you’re upgrading, quit the old copy first. Your settings carry over. With two or more apps open, try a quick <kbd>⌥</kbd> <kbd>Tab</kbd>. You’ll switch straight back to the previous app, before the dial appears.
 
@@ -37,11 +37,17 @@ Keep **Option** held for a moment to see the dial. Each running app gets one slo
 
 The **orbit icon in the menu bar** opens settings. You can turn off pointer selection, change the shortcut, pause switching, or try the dial without holding a key.
 
+## Ink Mountains
+
+Ink Mountains is the default in 1.4.0. Hold Option and tap Tab. The highlight moves immediately, the landscape stays still and two ripples fade outward over about two seconds. Rapid taps leave one pair of ripples. Opening the window list or turning on Reduce Motion in macOS stops the ripples.
+
+You can also choose Paper Eclipse or Daily Landscape in **Settings → Center artwork**. Upgrades keep your previous choice if you picked one.
+
 ## Paper Eclipse
 
 Hold Option, move from Safari to the next app with Tab, then press Shift Tab to come back. Safari is still in its slot. The sun, folded edge and ridges have changed shape. Press Tab quickly and each fold continues from where the last one left off. Open a window list and the scene settles so you can read the titles.
 
-Paper Eclipse is the default in 1.3.0. Choose **Settings → Center artwork → Daily Landscape** for the original view. With macOS Reduce Motion enabled, the new paper shape appears immediately.
+With Reduce Motion enabled, the new paper shape appears immediately.
 
 ## Choose a window within an app
 

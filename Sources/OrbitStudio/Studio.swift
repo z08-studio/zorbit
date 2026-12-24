@@ -25,7 +25,12 @@ enum Studio {
             try drawInstaller(in: root)
             return
         }
-        let painter = args.first == "windows" ? DialRenderer.eclipse(.opening) : DialRenderer()
+        let painter: DialRenderer
+        switch args.first {
+        case "ink": painter = DialRenderer(centerArt: .ink)
+        case "windows": painter = DialRenderer(centerArt: .paper)
+        default: painter = DialRenderer()
+        }
         if args.first == "icons" {
             for pt in [16, 32, 128, 256, 512] {
                 for factor in 1...2 {
@@ -76,10 +81,12 @@ enum Studio {
             }
             try Raster.png(image).write(to: root.appendingPathComponent("\(name).png"))
         }
-        if args.first == "windows" {
+        if args.first == "windows" || args.first == "ink" {
             let collapsed = demoWindows()
             var picker = collapsed
             try render("Apps")
+            try render("South", selected: 6)
+            try render("LongTitle", long: true)
             try render("Count", windows: picker)
             try render("SmallCount", count: 3, windows: picker)
             try render("PagedCount", count: 30, selected: 29, windows: picker)

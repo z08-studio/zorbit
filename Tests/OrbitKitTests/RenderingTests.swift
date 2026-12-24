@@ -126,3 +126,30 @@ func focusDirection() throws {
     #expect(image.colorAt(x: 190, y: 190)?.alphaComponent == 0)
     #expect(image.colorAt(x: 380 - x, y: 190)?.alphaComponent == 0)
 }
+
+@Test("Ink Mountains keeps the landscape fixed as focus, date and time change")
+@MainActor
+func inkRendering() throws {
+    let dial = DialRenderer(centerArt: .ink)
+    let a = try proof(dial, choice: 2)
+    let b = try proof(dial, choice: 3)
+    #expect(a != b)
+    #expect(try proof(dial, choice: 2, minute: 0, day: 20261224) == a)
+    let first = try #require(NSBitmapImageRep(data: a))
+    let next = try #require(NSBitmapImageRep(data: b))
+    #expect(first.colorAt(x: 0, y: 0)?.alphaComponent == 0)
+    for x in stride(from: 140, through: 240, by: 20) {
+        for y in stride(from: 135, through: 225, by: 15) {
+            #expect(first.colorAt(x: x, y: y)?.alphaComponent == 1)
+            #expect(first.colorAt(x: x, y: y) == next.colorAt(x: x, y: y))
+        }
+    }
+    #expect(try proof(dial, choice: 2, high: true) != a)
+    var picker = try #require(WindowPicker(minimized: [false, false, true]))
+    let count = try proof(dial, choice: 29, count: 30, title: "演示文稿与产品设计草案", windows: picker)
+    picker.step(1)
+    let list = try proof(dial, choice: 29, count: 30, title: "演示文稿与产品设计草案", windows: picker)
+    #expect(count != list)
+    // A cached plate must not keep the last size, contrast, or window overlay.
+    #expect(try proof(dial, choice: 2) == a)
+}

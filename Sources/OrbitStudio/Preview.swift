@@ -15,7 +15,7 @@ final class Preview {
     private var index = 1
     private var time = 1120
     private var day = 20261218
-    private var centerArt: CenterArt = .paper
+    private var centerArt: CenterArt = .standard
     private var keys: Any?
     private var showWindows = false
     private let sizes = [3, 12, 30]
@@ -25,11 +25,13 @@ final class Preview {
         self.showWindows = showWindows
         NSApp.setActivationPolicy(.regular)
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 760, height: 610),
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 680),
             styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.backgroundColor = NSColor(srgbRed: 0.18, green: 0.26, blue: 0.29, alpha: 1)
+        window.contentView?.addSubview(dial.ripples)
         window.contentView?.addSubview(dial)
+        dial.prepare(centerArt)
         hint.frame = NSRect(x: 20, y: 12, width: 720, height: 22)
         hint.alignment = .center
         hint.textColor = .white
@@ -60,7 +62,13 @@ final class Preview {
             guard let self else { return e }
             switch e.charactersIgnoringModifiers {
             case "s": index = (index + 1) % sizes.count; update()
-            case "p": centerArt = centerArt == .paper ? .daylight : .paper; update(keep: true)
+            case "p":
+                switch centerArt {
+                case .ink: centerArt = .paper
+                case .paper: centerArt = .daylight
+                case .daylight: centerArt = .ink
+                }
+                update(keep: true)
             case "t": centerArt = .daylight; time = (time + 180) % 1440; update(keep: true)
             case "d": centerArt = .daylight; day += 1; update(keep: true)
             case "w": self.showWindows.toggle(); update(keep: true)
@@ -104,8 +112,10 @@ final class Preview {
             history: history, current: nil, shortEdge: 900, now: 0, preview: true, order: .fixed)
         session.select(selected)
         let diameter = session.layout.diameter
+        let area = window.contentView?.bounds ?? .zero
+        dial.ripples.frame = area
         dial.frame = NSRect(
-            x: (760 - diameter) / 2, y: (610 - diameter) / 2, width: diameter, height: diameter)
+            x: area.midX - diameter / 2, y: area.midY - diameter / 2, width: diameter, height: diameter)
         dial.show(
             items: subset, layout: session.layout, selected: selected,
             edition: Edition(day: day, minute: time), centerArt: centerArt)

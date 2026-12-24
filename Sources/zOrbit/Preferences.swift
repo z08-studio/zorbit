@@ -49,7 +49,7 @@ final class Preferences: ObservableObject {
         self.driver = driver
         self.controller = controller
         self.selection = Shortcut(rawValue: defaults.string(forKey: "shortcut") ?? "") ?? .optionTab
-        self.centerArt = CenterArt(rawValue: defaults.string(forKey: "centerArt") ?? "") ?? .paper
+        self.centerArt = CenterArt(rawValue: defaults.string(forKey: "centerArt") ?? "") ?? .standard
         self.switchOrder = SwitchOrder(rawValue: defaults.string(forKey: "switchOrder") ?? "") ?? .standard
         self.pointerEnabled = defaults.object(forKey: "pointerSelection") as? Bool ?? true
         self.windowSelection = defaults.bool(forKey: "windowSelection")

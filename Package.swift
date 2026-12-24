@@ -18,7 +18,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "OrbitCore", swiftSettings: renderingFlags),
-        .target(name: "OrbitKit", dependencies: ["OrbitCore"], swiftSettings: renderingFlags),
+        .target(
+            name: "OrbitKit", dependencies: ["OrbitCore"],
+            resources: [.copy("Resources/InkPaper.png"), .copy("Resources/Dawn.png")],
+            swiftSettings: renderingFlags),
         .executableTarget(name: "zOrbit", dependencies: ["OrbitCore", "OrbitKit"]),
         .executableTarget(name: "OrbitStudio", dependencies: ["OrbitKit", "OrbitCore"]),
         .testTarget(name: "OrbitCoreTests", dependencies: ["OrbitCore"]),

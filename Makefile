@@ -23,8 +23,9 @@ proofs:
 	swift run -c release OrbitStudio ordering Design/Proofs
 	swift run -c release OrbitStudio paper Local/PaperProofs --system-only
 	cp Local/PaperProofs/Fold-0.png Design/Proofs/Paper.png
-	swift run -c release OrbitStudio windows Local/WindowProofs --system-only
-	cp Local/WindowProofs/WindowSelection.png Design/Proofs/
+	swift run -c release OrbitStudio ink Local/InkProofs --system-only
+	cp Local/InkProofs/Apps.png Design/Proofs/InkMountains.png
+	cp Local/InkProofs/WindowSelection.png Design/Proofs/
 integration:
 	Tests/Integration/run.sh
 roster:

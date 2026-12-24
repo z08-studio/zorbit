@@ -31,7 +31,7 @@ if pgrep -x zOrbit >/dev/null; then
     exit 1
 fi
 app="$PWD/.build/Integration/zOrbit.app"
-"$app/Contents/MacOS/zOrbit" -welcomed YES -shortcut optionTab -switchOrder "$order" >Local/integration.log 2>&1 &
+"$app/Contents/MacOS/zOrbit" -welcomed YES -shortcut optionTab -switchOrder "$order" -centerArt ink >Local/integration.log 2>&1 &
 pid=$!
 trap 'kill -TERM "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
 sleep 0.9

@@ -17,7 +17,9 @@ private final class DialSurface: NSView {
 
 @MainActor
 public final class DialView: NSView {
-    private let painter = DialRenderer()
+    package let ripples = RippleView(frame: .zero)
+    private let daylightPainter = DialRenderer(centerArt: .daylight)
+    private let inkPainter = DialRenderer(centerArt: .ink)
     private let plate = DialSurface()
     private let light = DialSurface()
     private let paperLayer = DialSurface()
@@ -26,7 +28,14 @@ public final class DialView: NSView {
         CutPaper.surface(g, in: rect)
     }
     private var paper = PaperMotion()
-    private var centerArt: CenterArt = .paper
+    private var centerArt: CenterArt = .standard
+    private var renderer: DialRenderer {
+        switch centerArt {
+        case .ink: inkPainter
+        case .paper: framePainter
+        case .daylight: daylightPainter
+        }
+    }
     public override var isFlipped: Bool { true }
     public override var acceptsFirstResponder: Bool { true }
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -60,6 +69,12 @@ public final class DialView: NSView {
     private let duration = 0.105
     private var workspace: NSWorkspace { .shared }
 
+    package func prepare(_ art: CenterArt) {
+        guard art == .ink else { return }
+        InkMountains.prepare()
+        if !workspace.accessibilityDisplayShouldReduceMotion { ripples.prepare() }
+    }
+
     public override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let tracking { removeTrackingArea(tracking) }
@@ -72,7 +87,7 @@ public final class DialView: NSView {
 
     public func show(
         items: [OrbitItem], layout: OrbitLayout, selected: Int, edition: Edition,
-        centerArt: CenterArt = .paper
+        centerArt: CenterArt = .standard
     ) {
         precondition(items.count == layout.count && items.indices.contains(selected))
         clear()
@@ -109,10 +124,14 @@ public final class DialView: NSView {
         updateName()
         anchorPointer()
         plate.needsDisplay = true
+        if centerArt == .ink {
+            ripples.play(
+                radius: layout.radius, reduceMotion: workspace.accessibilityDisplayShouldReduceMotion)
+        }
     }
 
     public func clear() {
-        stopAnimating()
+        stopAllMotion()
         paperLayer.isHidden = true
         voice?.cancel()
         voice = nil
@@ -125,7 +144,7 @@ public final class DialView: NSView {
     }
 
     public func refresh(edition: Edition) {
-        guard self.edition != edition else { return }
+        guard centerArt != .ink, self.edition != edition else { return }
         self.edition = edition
         plate.needsDisplay = true
     }
@@ -212,7 +231,7 @@ public final class DialView: NSView {
         plate.needsDisplay = true
         if opening {
             // Keep text stationary over a settled background while reading titles.
-            stopAnimating()
+            stopAllMotion()
             paperLayer.needsDisplay = true
             light.needsDisplay = true
             onWindowOpen?()
@@ -232,6 +251,7 @@ public final class DialView: NSView {
         motion = moveLight ? (now, origin, travel) : nil
         chosen = index
         resetWindows()
+        if centerArt == .ink { ripples.play(radius: layout.radius, reduceMotion: !animate) }
         if centerArt == .paper {
             paper.advance(at: now, animated: animate)
             paperLayer.needsDisplay = true
@@ -247,14 +267,14 @@ public final class DialView: NSView {
                 animation = link
             }
         } else {
-            stopAnimating()
+            stopDisplayLink()
         }
     }
 
     @objc private func animateFrame(_ link: CADisplayLink) {
         guard link === animation else { return }
         if workspace.accessibilityDisplayShouldReduceMotion {
-            stopAnimating()
+            stopAllMotion()
             paperLayer.needsDisplay = true
             light.needsDisplay = true
             return
@@ -265,12 +285,14 @@ public final class DialView: NSView {
             light.needsDisplay = true
         }
         if centerArt == .paper { paperLayer.needsDisplay = true }
-        if motion == nil && !paper.isMoving(at: now) { stopAnimating() }
+        if motion == nil && !paper.isMoving(at: now) { stopDisplayLink() }
     }
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { stopAnimating() }
+        if window == nil {
+            stopAllMotion()
+        }
     }
 
     private func interpolated(_ now: TimeInterval) -> CGFloat? {
@@ -280,7 +302,13 @@ public final class DialView: NSView {
         return motion.angle + motion.travel * (1 - pow(1 - t, 3))
     }
 
-    private func stopAnimating() {
+    private func stopAllMotion() {
+        stopDisplayLink()
+        ripples.stop()
+    }
+
+    // The focus light settles well before the independent ripples disappear.
+    private func stopDisplayLink() {
         animation?.invalidate()
         animation = nil
         motion = nil
@@ -301,7 +329,6 @@ public final class DialView: NSView {
 
     private func drawPlate(_ g: CGContext) {
         guard let layout = layoutModel else { return }
-        let renderer = centerArt == .paper ? framePainter : painter
         renderer.draw(
             in: g, items: items, layout: layout, selected: chosen, edition: edition,
             scale: window?.backingScaleFactor ?? 2,
@@ -313,7 +340,7 @@ public final class DialView: NSView {
     private func drawLight(_ g: CGContext) {
         guard let layout = layoutModel, items.indices.contains(chosen) else { return }
         let angle = interpolated(ProcessInfo.processInfo.systemUptime) ?? layout.angle(of: chosen)
-        painter.paintLight(
+        renderer.paintLight(
             g, layout: layout, selected: chosen, angle: angle, color: items[chosen].color,
             highContrast: workspace.accessibilityDisplayShouldIncreaseContrast)
     }
