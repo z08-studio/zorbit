@@ -87,7 +87,7 @@ struct SettingsView: View {
                 .labelsHidden()
                 .frame(width: 143)
             }
-            windows
+            choices
             switchRow(
                 localized("Select with pointer movement", "移动指针选择应用"),
                 isOn: $preferences.pointerEnabled)
@@ -128,30 +128,40 @@ struct SettingsView: View {
         .frame(minHeight: 390)
     }
 
-    private var windows: some View {
+    @ViewBuilder private var choices: some View {
         VStack(alignment: .leading, spacing: 6) {
             switchRow(localized("Choose individual windows", "选择应用窗口"), isOn: $preferences.windowSelection)
-            Group {
-                if preferences.windowSelection && !preferences.windowAccess {
-                    Text(
-                        localized(
-                            "Allow Accessibility to choose windows. You can still switch apps without it.",
-                            "选择窗口需要辅助功能权限。未授权时仍可切换应用。"))
-                    if preferences.failure != .accessibility {
-                        Button(localized("Enable Accessibility…", "允许辅助功能…")) {
-                            preferences.requestAccessibility()
-                        }
-                    }
-                } else if preferences.windowAccess {
-                    Text(
-                        localized(
-                            "Use ↑ ↓ to choose a window, or click the count and then a title.",
-                            "按 ↑ ↓ 选窗口，或先点圆心的窗口数，再点标题切换。"))
-                } else {
-                    Text(
-                        localized(
-                            "Use ↑ ↓ or click the window count to see titles. Requires Accessibility.",
-                            "按 ↑ ↓ 或点击圆心的窗口数查看标题。需要辅助功能权限。"))
+            Text(
+                localized(
+                    "Use ↑ ↓ to choose a window, or click the count and then a title.",
+                    "按 ↑ ↓ 选窗口，或先点圆心的窗口数，再点标题切换。")
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            switchRow(
+                localized("Choose ChatGPT sessions", "选择 ChatGPT 会话"), isOn: $preferences.chatGPTSessions)
+            Text(
+                localized(
+                    "Use ↑ ↓ for recent chats in the ChatGPT sidebar. Working Codex sessions come first.",
+                    "按 ↑ ↓ 选择 ChatGPT 侧栏的最近会话，运行中的 Codex 任务优先。")
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if (preferences.windowSelection || preferences.chatGPTSessions) && !preferences.hasAccessibility
+            && preferences.failure != .accessibility
+        {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(
+                    localized(
+                        "Allow Accessibility to choose windows or sessions. App switching still works.",
+                        "选择窗口或会话需要辅助功能权限。未授权时仍可切换应用。"))
+                Button(localized("Enable Accessibility…", "允许辅助功能…")) {
+                    preferences.requestAccessibility()
                 }
             }
             .font(.callout)

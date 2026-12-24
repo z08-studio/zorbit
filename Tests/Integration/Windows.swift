@@ -2,13 +2,49 @@ import AppKit
 import ApplicationServices
 import OrbitCore
 
-// A prohibited app has no Dock icon. Supply just the minimized attribute so
-// restoration can be verified without sending any windows to the user's Dock.
+/// Model the separate Accessibility attributes Chrome exposes across Spaces
+/// without moving a real window or switching the test computer's desktop.
+@MainActor
+private final class WindowApplication: NSApplication {
+    private(set) var listed: [NSWindow]?
+    private(set) var primary: NSWindow?
+    private var focused: NSWindow?
+    weak var raised: NSWindow?
+
+    func report(_ windows: [NSWindow]?, main: NSWindow? = nil, focus: NSWindow? = nil) {
+        listed = windows
+        primary = main
+        focused = focus
+    }
+
+    override func accessibilityWindows() -> [Any]? { listed ?? super.accessibilityWindows() }
+    override func accessibilityMainWindow() -> Any? {
+        listed == nil ? super.accessibilityMainWindow() : primary
+    }
+    override func accessibilityFocusedWindow() -> Any? {
+        listed == nil ? super.accessibilityFocusedWindow() : focused
+    }
+}
+
+// Model the main and minimized states without changing Spaces or the Dock.
 @MainActor
 private final class DocumentWindow: NSWindow {
     var minimized = false
+    override func isAccessibilityMain() -> Bool {
+        if let app = NSApp as? WindowApplication, app.listed != nil { return app.primary === self }
+        return super.isAccessibilityMain()
+    }
     override func isAccessibilityMinimized() -> Bool { minimized }
     override func setAccessibilityMinimized(_ value: Bool) { minimized = value }
+
+    // Transparent, inactive test windows can have ambiguous screen ordering.
+    // Verify the actual recipient of each AXRaise, even for identical titles.
+    override func accessibilityPerformRaise() -> Bool {
+        guard isVisible, let app = NSApp as? WindowApplication else { return false }
+        app.raised = self
+        orderFront(nil)
+        return true
+    }
 }
 
 private struct Fixture {
@@ -23,6 +59,15 @@ private struct Fixture {
         process.standardInput = input
         process.standardOutput = output
         try process.run()
+        // Wait for the fixture's event loop and AX server before measuring
+        // the response time of a running app. Do not prefetch its windows.
+        request()
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 3)
+        var role: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(app, kAXRoleAttribute as CFString, &role)
+        precondition(
+            status == .success && role as? String == kAXApplicationRole, "Fixture AX server not ready")
     }
 
     @discardableResult
@@ -42,8 +87,8 @@ private struct Fixture {
 @main @MainActor
 struct WindowCheck {
     private static func fixture() {
-        alarm(15)
-        let app = NSApplication.shared
+        alarm(30)
+        let app = WindowApplication.shared as! WindowApplication
         app.setActivationPolicy(.prohibited)
         let rect = NSRect(x: 0, y: 0, width: 210, height: 120)
         let windows: [NSWindow] = (0..<4).map { i in
@@ -67,16 +112,34 @@ struct WindowCheck {
         }
         let respond: @MainActor @Sendable (String) -> Void = { command in
             switch command {
+            case "frame":
+                let frame = windows[1].frame
+                let origin = CGPoint(x: frame.minX, y: NSScreen.screens[0].frame.maxY - frame.maxY)
+                let bounds = NSStringFromRect(CGRect(origin: origin, size: frame.size))
+                FileHandle.standardOutput.write(Data("\(bounds)\n".utf8))
+                return
+            case "move": windows[1].setFrameOrigin(NSPoint(x: 45, y: 25))
             case "rename": windows[1].title = "Changed"
             case "close": windows[2].close()
             case "minimize": windows[0].setAccessibilityMinimized(true)
             case "single": windows[1].close()
+            case "split": app.report([windows[0]], main: windows[1], focus: windows[1])
+            case "primary": app.report([windows[0]], main: windows[1], focus: windows[0])
+            case "focus": app.report([windows[0]], main: windows[0], focus: windows[1])
+            case "duplicate": app.report([windows[0]], main: windows[0], focus: windows[0])
+            case "panel": app.report([windows[0]], main: windows[0], focus: windows[3])
+            case "listOnly": app.report([windows[0], windows[1]])
+            case "reset": app.report(nil)
             default: break
             }
-            let front = app.orderedWindows.first { $0 is DocumentWindow && $0.isVisible }
-            let number = front.flatMap { windows.firstIndex(of: $0) } ?? -1
+            let number = app.raised.flatMap { windows.firstIndex(of: $0) } ?? -1
+            app.raised = nil
             let state = windows[0].isAccessibilityMinimized() ? "minimized" : "normal"
             FileHandle.standardOutput.write(Data("\(number) \(state)\n".utf8))
+            // Mimic a browser busy on its UI thread just as the dial appears.
+            if command == "busy" { Thread.sleep(forTimeInterval: 0.145) }
+            if command == "transition" { Thread.sleep(forTimeInterval: 0.29) }
+            if command == "unresponsive" { Thread.sleep(forTimeInterval: 0.6) }
         }
         DispatchQueue.global().async {
             while let command = readLine() {
@@ -95,7 +158,6 @@ struct WindowCheck {
         }
         let child = try Fixture()
         defer { child.stop() }
-        child.request()
         let source = ApplicationWindows(pids: [child.pid])
         let picker = await source.discover()
         precondition(picker?.count == 3 && picker?.rows.allSatisfy { $0.title.isEmpty } == true)
@@ -109,15 +171,35 @@ struct WindowCheck {
             let raised = await source.raise(slot)
             precondition(raised && child.request() == "\(index) normal")
         }
+        await checkSlowRecovery(child)
         child.request("close")
         let stale = await source.raise(renamed.firstIndex(of: "Night")!)
         precondition(!stale, "A closed target must not activate the surviving document")
+        await checkSpaces(child)
+        await checkPreviousSpace(child)
+        try await checkLifetime(child.pid)
+        child.request("busy")
+        let delayed = await ApplicationWindows(pids: [child.pid]).discover()
+        guard delayed?.count == 2 else {
+            print("Missing two-window prompt after a short UI stall")
+            exit(1)
+        }
+        child.request("unresponsive")
+        let stalled = ApplicationWindows(pids: [child.pid], offscreenFrames: { _ in [] })
+        let start = ContinuousClock.now
+        let missing = await stalled.discoverForDial { false }
+        let timedOut = await stalled.didTimeOut
+        precondition(missing == nil && timedOut && ContinuousClock.now - start < .milliseconds(450))
+        child.request("unresponsive")
+        let recovered = await stalled.discoverForDial { true }
+        precondition(recovered?.count == 2, "A held dial recovers once Chrome responds again")
         child.request("minimize")
-        let next = ApplicationWindows(pids: [child.pid])
-        let subset = await next.discover()
-        let names = await next.titles()
+        let subset = await stalled.discover()
+        let stillTimedOut = await stalled.didTimeOut
+        precondition(!stillTimedOut, "A timeout must not poison the next visit")
+        let names = await stalled.titles()
         precondition(subset?.rows.map(\.isMinimized) == [false, true] && names == ["Changed", "Day"])
-        let restored = await next.raise(1)
+        let restored = await stalled.raise(1)
         precondition(restored && child.request() == "0 normal")
         child.request("single")
         let single = await ApplicationWindows(pids: [child.pid]).discover()
@@ -132,6 +214,129 @@ struct WindowCheck {
         let first = await both.owner(at: 0), second = await both.owner(at: 1)
         precondition(
             pair?.count == 2 && first == other.pid && second == child.pid)
-        print("WindowCheck passed for duplicate titles, raising, closing, restoration, panels and instances.")
+        print(
+            "WindowCheck passed for Spaces, busy apps, duplicate titles, raising, closing, restoration, panels and instances."
+        )
+    }
+
+    private static func checkSlowRecovery(_ child: Fixture) async {
+        // A slow check for a missing third window must not hide two live ones.
+        let source = ApplicationWindows(pids: [child.pid]) { _ in
+            Thread.sleep(forTimeInterval: 0.38)
+            return []
+        }
+        let initial = await source.discover()
+        precondition(initial?.count == 3)
+        child.request("listOnly")
+        let current = await source.discover()
+        guard current?.count == 2 else {
+            print("A slow offscreen check discarded the two live windows")
+            exit(1)
+        }
+        child.request("reset")
+    }
+
+    private static func checkSpaces(_ child: Fixture) async {
+        child.request("split")
+        let split = ApplicationWindows(pids: [child.pid])
+        guard var picker = await split.discover(), picker.count == 2 else {
+            print("Missing the main window when AXWindows only lists the other Space")
+            exit(1)
+        }
+        let names = await split.titles()
+        precondition(names == ["Changed", "Day"], "The main window must stay first")
+        picker.step(1)
+        precondition(picker.selectedTarget == .window(1))
+        let other = await split.raise(1)
+        precondition(other && child.request() == "0 normal")
+        let raised = await split.raise(0)
+        precondition(raised && child.request() == "1 normal", "Recheck the same sources on confirmation")
+
+        child.request("primary")
+        let primary = await ApplicationWindows(pids: [child.pid]).discover()
+        precondition(primary?.count == 2, "A main window can differ from the focused window")
+
+        child.request("focus")
+        let focus = ApplicationWindows(pids: [child.pid])
+        let options = await focus.discover()
+        let focusedNames = await focus.titles()
+        precondition(options?.count == 2 && focusedNames == ["Day", "Changed"])
+        let focused = await focus.raise(1)
+        precondition(focused && child.request() == "1 normal")
+        child.request("duplicate")
+        let vanished = await focus.raise(1)
+        precondition(!vanished, "Do not activate a different window when a target disappears")
+        for command in ["duplicate", "panel"] {
+            child.request(command)
+            let only = await ApplicationWindows(pids: [child.pid]).discover()
+            precondition(only == nil, "Duplicate references and panels do not create windows")
+        }
+        child.request("listOnly")
+        let listed = await ApplicationWindows(pids: [child.pid]).discover()
+        precondition(listed?.count == 2, "The list alone is sufficient when optional attributes are missing")
+
+        child.request("split")
+        child.request("transition")
+        let slow = ApplicationWindows(pids: [child.pid])
+        let recovered = await slow.discover()
+        let timedOut = await slow.didTimeOut
+        guard recovered?.count == 2 && !timedOut else {
+            print("Missing the cross-Space prompt after a 290 ms stall")
+            exit(1)
+        }
+        child.request("reset")
+    }
+
+    private static func checkPreviousSpace(_ child: Fixture) async {
+        // The WindowServer metadata is simulated. Both window references and
+        // the AX calls used to validate and raise them belong to the fixture.
+        let pid = child.pid
+        let frame = NSRectFromString(child.request("frame"))
+        precondition(!frame.isEmpty)
+        let source = ApplicationWindows(pids: [pid]) { owner in owner == pid ? [frame] : [] }
+        child.request("split")
+        let initial = await source.discover()
+        precondition(initial?.count == 2)
+        child.request("duplicate")
+        let abandoned = Task { await source.discover() }
+        abandoned.cancel()
+        let cancelled = await abandoned.value
+        precondition(cancelled == nil, "A cancelled highlight cannot publish a new selection")
+        let hidden = await source.discover()
+        let names = await source.titles()
+        precondition(hidden?.count == 2 && names == ["Day", "Changed"], "Recover the prior Space")
+        let switched = await source.raise(1)
+        precondition(switched && child.request() == "1 normal")
+        child.request("move")
+        let stale = await source.raise(1)
+        precondition(!stale, "Do not raise a remembered window with stale offscreen bounds")
+        let one = await source.discover()
+        precondition(one == nil, "Stale references must not create a prompt")
+        child.request("reset")
+        let restored = await source.discover()
+        precondition(restored?.count == 2, "Live windows replace the previous snapshot")
+    }
+
+    private static func checkLifetime(_ pid: pid_t) async throws {
+        let sources = WindowSources(lifetime: .milliseconds(40))
+        func chrome() -> ApplicationWindows? { sources.source(for: "com.google.Chrome", pids: [pid]) }
+        precondition(sources.source(for: "com.google.Chrome", pids: []) == nil)
+        let first = chrome()!
+        let replacement = sources.source(for: "com.google.Chrome", pids: [pid + 1])
+        precondition(first !== replacement, "Changing Chrome processes drops their old handles")
+        let current = chrome()!
+        let other = sources.source(for: "com.example.editor", pids: [pid])
+        precondition(other !== sources.source(for: "com.example.editor", pids: [pid]))
+        sources.clear(pid: pid + 1)
+        precondition(current === chrome(), "Switching away and back keeps the Chrome handles")
+        sources.clear(pid: pid)
+        let next = chrome()!
+        precondition(current !== next, "A terminated process loses its handles")
+        sources.clear()
+        let last = chrome()!
+        precondition(last !== next, "Disabling selection drops the handles")
+        try await Task.sleep(for: .milliseconds(100))
+        precondition(last !== chrome(), "Unused handles expire")
+        sources.clear()
     }
 }

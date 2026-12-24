@@ -1,6 +1,59 @@
 import OrbitCore
 import Testing
 
+@Test("A count alone never changes the app target, even with one working session")
+func sessionSelection() throws {
+    #expect(WindowPicker(sessions: []) == nil)
+    var picker = try #require(
+        WindowPicker(sessions: [.init(title: "   Review\nchanges  ", isWorking: true)]))
+    #expect(picker.count == 1)
+    #expect(picker.sessionCount == 1)
+    #expect(picker.rows[0].title == "Review changes")
+    #expect(picker.selectedTarget == nil)
+    #expect(picker.rows[0].isWorking)
+    picker.step(1)
+    #expect(picker.selectedTarget == .session(0))
+    picker.step(-1)
+    #expect(picker.selectedTarget == .session(0))
+}
+
+@Test("Duplicate chat names and asynchronously loaded window titles retain their original handles")
+func mixedDestinations() throws {
+    let native = try #require(WindowPicker(minimized: [false, true]))
+    let combined = try #require(
+        WindowPicker(
+            sessions: [
+                .init(title: "Build", isWorking: true), .init(title: "Build", isWorking: false),
+            ], windows: native))
+    #expect(combined.count == 4)
+    #expect(combined.sessionCount == 2)
+    #expect(combined.selectedTarget == nil)
+    var picker = combined
+    picker.step(1)
+    #expect(picker.selectedTarget == .session(0))
+    picker.step(1)
+    #expect(picker.selectedTarget == .session(1))
+    picker.setTitles(["Build"])
+    #expect(picker.rows[2].title.isEmpty)
+    picker.setTitles(["Build — Editor", "Docs — Editor"])
+    #expect(picker.rows.map(\.title) == ["Build", "Build", "Build — Editor", "Docs — Editor"])
+    #expect(picker.rows[2].shortTitle == "Build")
+    picker.step(1)
+    #expect(picker.selectedTarget == .window(0))
+    picker.step(1)
+    #expect(picker.selectedTarget == .window(1))
+    #expect(picker.rows[3].isMinimized)
+    picker.step(1)
+    #expect(picker.selectedTarget == .session(0))
+    picker = combined
+    picker.step(-1)
+    #expect(picker.selectedTarget == .window(1))
+    picker = combined
+    picker.step(2)
+    #expect(picker.selectedTarget == .session(1))
+    #expect(WindowPicker(sessions: [], windows: native) == native)
+}
+
 @Test("Window selection is opt-in and never inserts app slots")
 func singleAppWindows() throws {
     var history = AppHistory()

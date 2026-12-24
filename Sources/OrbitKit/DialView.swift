@@ -48,6 +48,7 @@ public final class DialView: NSView {
     public var onModifiers: (() -> Void)?
     public var onWindowOpen: (() -> Void)?
     public var selectedWindow: Int? { windows?.selected }
+    public var selectedTarget: WindowPicker.Target? { windows?.selectedTarget }
     private struct WindowSearch {
         var steps = 0
         var confirming = false
@@ -192,12 +193,18 @@ public final class DialView: NSView {
         return true
     }
 
-    public func offerWindows(_ picker: WindowPicker?) {
+    public func offerWindows(_ picker: WindowPicker?, unavailable: Bool = false) {
         guard layoutModel != nil else { return }
         let pending = search
         search = nil
         windows = picker
         if let pending, pending.steps != 0 {
+            // A missing sidebar or an unresponsive application is different
+            // from a confirmed single window. Never redirect a queued choice.
+            if unavailable && picker == nil {
+                if pending.confirming { onCancel?() }
+                return
+            }
             if pending.confirming {
                 // No title request or redraw is needed after the user let go.
                 if picker == nil { onStep?(pending.steps) } else { windows?.step(pending.steps) }

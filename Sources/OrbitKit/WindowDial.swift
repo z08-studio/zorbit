@@ -38,16 +38,40 @@ struct WindowDial {
 extension WindowPicker {
     func label(at index: Int) -> String {
         if !rows[index].title.isEmpty { return rows[index].title }
-        return localized("Window \(index + 1)", "窗口 \(index + 1)")
+        switch rows[index].target {
+        case .session(let i): return localized("Session \(i + 1)", "会话 \(i + 1)")
+        case .window(let i): return localized("Window \(i + 1)", "窗口 \(i + 1)")
+        }
     }
 
     var announcement: String {
         guard let selected else {
+            if sessionCount > 0 {
+                let windows = count - sessionCount
+                let sessions = sessionCount == 1 ? "1 session" : "\(sessionCount) sessions"
+                let items =
+                    localized(sessions, "\(sessionCount) 个会话")
+                    + (windows > 0 ? localized(", \(windows) windows", "，\(windows) 个窗口") : "")
+                return items + localized(". Use up or down to choose.", "，按上下键选择。")
+            }
             return localized("\(count) windows. Use up or down to choose.", "\(count) 个窗口，按上下键选择。")
         }
-        let state = rows[selected].isMinimized ? localized(", minimized", "，已最小化") : ""
+        let row = rows[selected]
+        var state = row.isMinimized ? localized(", minimized", "，已最小化") : ""
+        if sessionCount > 0 {
+            switch row.target {
+            case .window: state = localized(", window", "，窗口") + state
+            case .session:
+                state = row.isWorking ? localized(", working", "，运行中") : localized(", session", "，会话")
+            }
+        }
         let number = localized("\(selected + 1) of \(count)", "第 \(selected + 1) 个，共 \(count) 个")
         return "\(label(at: selected))\(state), \(number)"
+    }
+
+    var countSymbol: String {
+        if sessionCount == 0 { return "macwindow.on.rectangle" }
+        return sessionCount == count ? "bubble.left.and.bubble.right" : "list.bullet.rectangle"
     }
 }
 
@@ -68,7 +92,7 @@ extension DialRenderer {
         }
         let size = 12 * dial.scale
         drawSymbol(
-            "macwindow.on.rectangle", at: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.midY),
+            picker.countSymbol, at: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.midY),
             size: size, color: .white)
         title(
             "\(picker.count)", in: g, center: CGPoint(x: rect.midX - rect.width * 0.04, y: rect.midY),
@@ -116,10 +140,23 @@ extension DialRenderer {
                     x: titleX, y: rect.minY,
                     width: rect.maxX - padding - titleX - (entry.isMinimized ? size * 1.35 : 0),
                     height: rect.height)
-                drawLine(
-                    "\(index + 1)", in: number,
-                    font: .monospacedDigitSystemFont(ofSize: size * 0.82, weight: .medium),
-                    color: text.withAlphaComponent(highContrast ? 1 : 0.65))
+                if picker.sessionCount > 0 {
+                    let symbol =
+                        switch entry.target {
+                        case .window: "macwindow"
+                        case .session: entry.isWorking ? "waveform" : "bubble.left"
+                        }
+                    let accent = active ? Ink(0x106750) : Ink(0x75E5BF)
+                    let color =
+                        entry.isWorking && !highContrast ? NSColor(cgColor: accent.cg()) ?? text : text
+                    drawSymbol(
+                        symbol, at: CGPoint(x: number.midX, y: number.midY), size: size * 0.92, color: color)
+                } else {
+                    drawLine(
+                        "\(index + 1)", in: number,
+                        font: .monospacedDigitSystemFont(ofSize: size * 0.82, weight: .medium),
+                        color: text.withAlphaComponent(highContrast ? 1 : 0.65))
+                }
                 let font = NSFont.systemFont(ofSize: size, weight: active ? .semibold : .regular)
                 let full = picker.label(at: index)
                 // Keep the same label while the highlight changes its font weight.
@@ -135,9 +172,14 @@ extension DialRenderer {
                         size: size * 0.88, color: text)
                 }
             }
-            let footer =
-                picker.rows[selected].isMinimized
-                ? localized("Minimized", "已最小化") : "\(selected + 1) / \(picker.count)"
+            let row = picker.rows[selected]
+            let position = "\(selected + 1) / \(picker.count)"
+            let footer: String
+            if row.isWorking {
+                footer = localized("Working", "运行中") + "  ·  " + position
+            } else {
+                footer = row.isMinimized ? localized("Minimized", "已最小化") : position
+            }
             title(
                 footer, in: g, center: CGPoint(x: center.x, y: center.y + r * 0.69),
                 width: r * 1.12, size: min(12, size * 0.91), highContrast: highContrast, small: true)

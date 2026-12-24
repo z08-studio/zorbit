@@ -13,7 +13,7 @@ final class Preferences: ObservableObject {
     @Published private(set) var login = false
     @Published private(set) var approval = false
     @Published private(set) var message: String?
-    @Published private(set) var windowAccess = false
+    @Published private(set) var hasAccessibility = false
     @Published var centerArt: CenterArt {
         didSet {
             defaults.set(centerArt.rawValue, forKey: "centerArt")
@@ -24,7 +24,14 @@ final class Preferences: ObservableObject {
         didSet {
             defaults.set(windowSelection, forKey: "windowSelection")
             controller.windowSelection = windowSelection
-            syncWindowAccess(forceUpdate: true)
+            syncAccessibility(forceUpdate: true)
+        }
+    }
+    @Published var chatGPTSessions: Bool {
+        didSet {
+            defaults.set(chatGPTSessions, forKey: "chatGPTSessions")
+            controller.chatGPTSessions = chatGPTSessions
+            syncAccessibility(forceUpdate: true)
         }
     }
     @Published var switchOrder: SwitchOrder {
@@ -53,11 +60,13 @@ final class Preferences: ObservableObject {
         self.switchOrder = SwitchOrder(rawValue: defaults.string(forKey: "switchOrder") ?? "") ?? .standard
         self.pointerEnabled = defaults.object(forKey: "pointerSelection") as? Bool ?? true
         self.windowSelection = defaults.bool(forKey: "windowSelection")
+        self.chatGPTSessions = defaults.bool(forKey: "chatGPTSessions")
         controller.switchOrder = switchOrder
         controller.centerArt = centerArt
         controller.pointerEnabled = pointerEnabled
         controller.windowSelection = windowSelection
-        syncWindowAccess()
+        controller.chatGPTSessions = chatGPTSessions
+        syncAccessibility()
         driver.statusChanged = { [weak self] in self?.readDriver() }
         controller.activationFailed = { [weak self] in
             self?.message = localized("The app could not be activated. Try again.", "未能激活应用，请重试。")
@@ -67,7 +76,13 @@ final class Preferences: ObservableObject {
             self?.message = localized(
                 "The selected window is no longer available. Try again.",
                 "选中的窗口已不可用，请重新选择。")
-            self?.syncWindowAccess(forceUpdate: true)
+            self?.syncAccessibility(forceUpdate: true)
+        }
+        controller.sessionFailed = { [weak self] in
+            self?.message = localized(
+                "That session is no longer available. Check the ChatGPT sidebar.",
+                "无法打开该会话，请检查 ChatGPT 侧栏。")
+            self?.syncAccessibility(forceUpdate: true)
         }
         refreshLogin()
         apply()
@@ -97,14 +112,14 @@ final class Preferences: ObservableObject {
 
     func sync() {
         refreshLogin()
-        syncWindowAccess()
+        syncAccessibility()
         if actual == .commandTab && !AXIsProcessTrusted() { apply() }
     }
 
-    private func syncWindowAccess(forceUpdate: Bool = false) {
-        let authorized = windowSelection && AXIsProcessTrusted()
-        guard forceUpdate || authorized != windowAccess else { return }
-        windowAccess = authorized
+    private func syncAccessibility(forceUpdate: Bool = false) {
+        let authorized = (windowSelection || chatGPTSessions) && AXIsProcessTrusted()
+        guard forceUpdate || authorized != hasAccessibility else { return }
+        hasAccessibility = authorized
         onChange?()
     }
 
@@ -136,9 +151,9 @@ final class Preferences: ObservableObject {
     }
 
     func requestAccessibility() {
-        guard selection == .commandTab || windowSelection else { return }
+        guard selection == .commandTab || windowSelection || chatGPTSessions else { return }
         if AXIsProcessTrusted() {
-            syncWindowAccess()
+            syncAccessibility()
             if selection == .commandTab && !paused { apply() }
             return
         }

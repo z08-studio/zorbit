@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exercise the app list with stand-ins or window selection with a private fixture.
+# Exercise app selection, native windows or a simulated desktop sidebar.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 swift build -c release --target OrbitKit
@@ -15,6 +15,9 @@ done
 if [[ "${1:-}" == --windows ]]; then
     executable=.build/WindowCheck
     sources=(Sources/zOrbit/ApplicationWindows.swift Tests/Integration/Windows.swift)
+elif [[ "${1:-}" == --sessions ]]; then
+    executable=.build/SessionCheck
+    sources=(Sources/zOrbit/ApplicationSessions.swift Tests/Integration/Sessions.swift)
 else
     executable=.build/WorkspaceCheck
     sources=(Sources/zOrbit/ApplicationList.swift Tests/Integration/Workspace.swift)

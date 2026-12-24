@@ -6,11 +6,11 @@
 
 <p align="center">
   <strong>一款从老式拨号电话得到灵感的 macOS 应用切换器。</strong><br>
-  轻按切回，按住选择。应用沿着圆环排开，窗口在圆心切换。
+  轻按切回，按住选择。沿圆环选应用，在圆心切换窗口或 ChatGPT 会话。
 </p>
 
 <p align="center">
-  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
+  <a href="https://github.com/z08-studio/zorbit/releases/download/v1.5.0/zOrbit-1.5.0-macOS.zip"><strong>下载 Mac 版</strong></a> ·
   <a href="https://github.com/z08-studio/zorbit/releases">更新记录</a> ·
   <a href="README.md">English</a>
 </p>
@@ -21,7 +21,7 @@
 
 ## 先试一次
 
-[下载 zOrbit 1.4.0](https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
+[下载 zOrbit 1.5.0](https://github.com/z08-studio/zorbit/releases/download/v1.5.0/zOrbit-1.5.0-macOS.zip)。支持 **macOS 14 及以上版本**，适用于 Apple 芯片和 Intel Mac。ZIP 中的应用已用 Developer ID 签名，并通过 Apple 公证。
 
 解压 ZIP，把 **zOrbit** 拖进 **Applications（应用程序）**，再从那里启动。升级时先退出旧版，原有设置会保留。打开两个常用应用，轻按一下 <kbd>⌥</kbd> <kbd>Tab</kbd>，圆盘还没出现就能切回上一个应用。
 
@@ -35,11 +35,11 @@
 | 松开 Option | 切换到选中的应用 |
 | 按 <kbd>Esc</kbd> | 取消，留在原来的应用 |
 
-点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.4.0/zOrbit-1.4.0-guide-zh-Hans.html)，在浏览器里看水纹动效，对比三种圆心图案。
+点屏幕顶部菜单栏里的**轨道图标**，可以打开圆盘、暂停快捷键，或进入设置调整按键和指针选择。也可以[下载离线使用指南](https://github.com/z08-studio/zorbit/releases/download/v1.5.0/zOrbit-1.5.0-guide-zh-Hans.html)，在浏览器里看水纹动效，对比三种圆心图案。
 
 ## 青山入墨
 
-1.4.0 默认使用「青山入墨」。按住 Option，轻按 Tab。选中框立即移到下一个图标，圆心的山景保持不动，两圈水纹在约两秒内向外散去。连按时只保留最后一组水纹。展开窗口列表或启用 macOS「减少动态效果」后，水纹会停下。
+默认使用「青山入墨」。按住 Option，轻按 Tab。选中框立即移到下一个图标，圆心的山景保持不动，两圈水纹在约两秒内向外散去。连按时只保留最后一组水纹。展开窗口列表或启用 macOS「减少动态效果」后，水纹会停下。
 
 在「设置 → 圆心图案」里也可以选择「纸雕日蚀」或「每日风景」。升级时会保留你之前手动选择的图案。
 
@@ -63,11 +63,29 @@
 - 点击窗口数展开列表，点标题直接切换。开启指针选择时，也可指向一行后松开 Option。带减号的窗口已最小化，选中确认后会尝试恢复。
 - **Tab、Shift Tab、← 和 →** 继续选择应用。按 **Esc** 取消整次切换。轻按快切和应用排序保持原样。
 
-圆盘只列出应用通过辅助功能提供的普通窗口。同一应用的多个实例仍共用一个图标。窗口列表不逐个列出浏览器标签页。想用示例窗口试手感，可以从源码运行下面的预览，无需授权。
+圆盘只列出应用通过辅助功能提供的普通窗口。同一应用的多个实例仍共用一个图标。窗口列表不逐个列出浏览器标签页。
+
+为了找回其他桌面上的窗口，zOrbit 也会检查应用的主窗口和焦点窗口。如果 Chrome 不再列出某个窗口，zOrbit 可以在五分钟内重新核验[之前识别到的窗口](PRIVACY.md#简体中文)。Chrome 从未提供过的窗口仍可能无法显示。
+
+想用示例窗口试手感，可以从源码运行下面的预览，无需授权。
 
 ```sh
 swift run -c release OrbitStudio interactive --windows
 ```
+
+## 在 ChatGPT 里切换会话
+
+**默认关闭。** 在「设置 → 选择 ChatGPT 会话」中开启，并允许 zOrbit 使用辅助功能。请保持 ChatGPT 桌面端的侧栏展开。会话选择和窗口选择可以分别开启。
+
+<p align="center">
+  <img src="Design/Proofs/SessionSelection.png" width="792" alt="ChatGPT 显示五条示例会话。按下方向键后，选中了带波形标记的运行中任务 Run tests。">
+</p>
+
+按住 **Option**，选中 ChatGPT，按一下 **↓** 选中第一条运行中的任务。没有运行中的任务时，第一条是最近的会话。波形代表运行中的任务，气泡代表普通会话。如果同时开启窗口选择，多个原生窗口会排在会话之后，用窗口图标标记。
+
+用 **↑ ↓** 或在圆心滚动选择，松开 Option 确认，也可以直接点标题。按 **Esc** 取消。只选中 ChatGPT 就松手，仍按原来的方式切换应用。
+
+每次选中 ChatGPT 时，zOrbit 从当前侧栏列出至多八条会话，包括 Codex 任务。列表在这次选择期间保持不变。此功能依赖桌面端提供的辅助功能结构。侧栏不可用时，应用和窗口仍可正常切换。
 
 ## 第二次按 Tab，会去哪儿？
 
@@ -99,7 +117,7 @@ swift run -c release OrbitStudio interactive --windows
 
 - zOrbit 在本机运行，无需账号、联网、定位或录屏，不发送使用统计。
 - 只有真正切换应用才会更新常用搭配。浏览图标、按 Esc 取消都不会记一次。搭配记录只在内存里，切换排序模式或退出 zOrbit 就会清空。
-- 默认的 **⌥ Tab** 无需辅助功能权限，系统 **⌘ Tab** 照常可用。选择应用窗口和接管 **⌘ Tab** 各自可选，共用辅助功能权限。开启窗口选择后，只有展开列表才会读取标题。暂停或退出可恢复系统切换器。
+- 默认的 **⌥ Tab** 无需辅助功能权限，系统 **⌘ Tab** 照常可用。选择应用窗口、选择 ChatGPT 会话和接管 **⌘ Tab** 分别开启，共用辅助功能权限。开启窗口选择后，只有展开列表才会读取窗口标题。暂停或退出可恢复系统切换器。
 
 [查看 zOrbit 读取和保存的数据](PRIVACY.md#简体中文)
 

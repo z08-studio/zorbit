@@ -114,21 +114,37 @@ final class SwitchController: NSObject {
     private var liveMode = false
     private var lastClockCheck: TimeInterval = 0
     private var activationBefore: pid_t?
-    private struct WindowGroup {
-        let source: ApplicationWindows
+    private let windowSources = WindowSources()
+    private final class Choices {
+        let windows: ApplicationWindows?
+        let sessions: (any SessionSource)?
         let owners: [ApplicationList.Entry]
+
+        init(owners: [ApplicationList.Entry], windows: ApplicationWindows?, sessions: (any SessionSource)?) {
+            self.owners = owners
+            self.windows = windows
+            self.sessions = sessions
+        }
     }
-    private var windows: WindowGroup?
-    private var windowLookup: Task<Void, Never>?
-    private var windowActivation: Task<Void, Never>?
-    private var canChooseWindow = false
+    private var choices: Choices?
+    private var lookup: Task<Void, Never>?
+    private var activation: Task<Void, Never>?
+    private var canInspect = false
     var pointerEnabled = true
     var centerArt: CenterArt = .standard {
         didSet { panel.dial.prepare(centerArt) }
     }
     var windowSelection = false {
         didSet {
-            if oldValue && !windowSelection { cancel() }
+            if oldValue && !windowSelection {
+                windowSources.clear()
+                cancel()
+            }
+        }
+    }
+    var chatGPTSessions = false {
+        didSet {
+            if oldValue && !chatGPTSessions { cancel() }
         }
     }
     var switchOrder: SwitchOrder {
@@ -137,6 +153,7 @@ final class SwitchController: NSObject {
     }
     var activationFailed: (() -> Void)?
     var windowFailed: (() -> Void)?
+    var sessionFailed: (() -> Void)?
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     init(driver: ShortcutDriver) {
@@ -157,9 +174,10 @@ final class SwitchController: NSObject {
             else { return }
             active?.session.select(index)
             panel.dial.select(index, viaPointer: true)
-            findWindows()
+            findChoices()
         }
         list.terminated = { [weak self] pid in
+            self?.windowSources.clear(pid: pid)
             if self?.active?.target.app.processIdentifier == pid { self?.finish(confirm: false) }
         }
         list.activated = { [weak self] pid in
@@ -192,10 +210,22 @@ final class SwitchController: NSObject {
         else { finish(confirm: false); return }
     }
 
-    @objc private func interrupted() { finish(confirm: false) }
+    @objc private func interrupted(_ notification: Notification) {
+        if notification.name == NSWorkspace.sessionDidResignActiveNotification
+            || notification.name == NSWorkspace.willSleepNotification
+            || notification.name == NSWorkspace.screensDidSleepNotification
+        {
+            windowSources.clear()
+            cancel()
+            return
+        }
+        // Raising a window can itself change Spaces or move focus away from the panel.
+        finish(confirm: false)
+    }
+
     func cancel() {
-        windowActivation?.cancel()
-        windowActivation = nil
+        activation?.cancel()
+        activation = nil
         finish(confirm: false)
     }
     func showPicker() { begin(reverse: false, preview: true) }
@@ -213,15 +243,19 @@ final class SwitchController: NSObject {
         activationBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier
         guard
             let snapshot = list.snapshot(
-                on: screen, at: start, reverse: reverse, preview: preview, allowSingleApp: windowSelection)
+                on: screen, at: start, reverse: reverse, preview: preview,
+                allowSingleApp: windowSelection || chatGPTSessions)
         else {
             if preview { NSSound.beep() }
             return
         }
-        if windowSelection && !preview && snapshot.entries.count == 1 && snapshot.target.app.isActive
-            && !AXIsProcessTrusted()
-        {
-            return
+        if !preview && snapshot.entries.count == 1 && snapshot.target.app.isActive {
+            guard
+                windowSelection
+                    || (chatGPTSessions
+                        && ApplicationSessions.supports(snapshot.target.app.bundleIdentifier)),
+                AXIsProcessTrusted()
+            else { return }
         }
         visibleFrame = screen.visibleFrame
         displayNumber = screen.orbitNumber
@@ -261,10 +295,11 @@ final class SwitchController: NSObject {
     private func reveal(_ snapshot: ApplicationList.Snapshot) {
         // A grant or revocation can happen while Settings is closed. Never
         // prompt here, and leave the quick switch path free of window discovery.
-        canChooseWindow = windowSelection && AXIsProcessTrusted()
+        canInspect = (windowSelection || chatGPTSessions) && AXIsProcessTrusted()
+        if !canInspect { windowSources.clear() }
         panel.dial.hoverEnabled = pointerEnabled
         panel.display(snapshot, in: visibleFrame, centerArt: centerArt)
-        findWindows()
+        findChoices()
         lastClockCheck = now
         outside = NSEvent.addGlobalMonitorForEvents(matching: [
             .leftMouseDown, .rightMouseDown, .otherMouseDown,
@@ -280,60 +315,81 @@ final class SwitchController: NSObject {
         if snapshot.target.app.isTerminated { finish(confirm: false); return }
         if snapshot.session.revealed {
             panel.dial.select(snapshot.session.selected)
-            if oldIndex != snapshot.session.selected { findWindows() }
+            if oldIndex != snapshot.session.selected { findChoices() }
         }
     }
 
-    private func clearWindowLookup() {
-        windowLookup?.cancel()
-        windowLookup = nil
-        windows = nil
+    private func clearChoices() {
+        lookup?.cancel()
+        lookup = nil
+        choices = nil
     }
 
-    private func findWindows() {
-        clearWindowLookup()
-        guard canChooseWindow, let target = active?.target, !target.app.isTerminated else { return }
-        let owners = list.instances(of: target)
-        let source = ApplicationWindows(pids: owners.map(\.app.processIdentifier))
-        windows = WindowGroup(source: source, owners: owners)
+    private func findChoices() {
+        clearChoices()
+        guard canInspect, let target = active?.target, !target.app.isTerminated else { return }
+        let sessions =
+            chatGPTSessions
+            ? ApplicationSessions.source(for: target.app.bundleIdentifier, pid: target.app.processIdentifier)
+            : nil
+        guard windowSelection || sessions != nil else { return }
+        let owners = windowSelection ? list.instances(of: target) : []
+        let windows = windowSources.source(
+            for: target.app.bundleIdentifier, pids: owners.map(\.app.processIdentifier))
+        let group = Choices(owners: owners, windows: windows, sessions: sessions)
+        choices = group
         panel.dial.beginWindowSearch()
-        windowLookup = Task { [weak self] in
-            let picker = await source.discover()
-            guard let self, !Task.isCancelled, windows?.source === source else { return }
+        let browsing: @MainActor @Sendable () -> Bool = { [weak self] in
+            guard let self, choices === group, active?.target.app.isTerminated == false else { return false }
+            return !panel.dial.isConfirmingWindow
+        }
+        lookup = Task { [weak self] in
+            async let native = windows?.discoverForDial(retryWhile: browsing)
+            async let chats = sessions?.discover()
+            let picker = await WindowPicker(sessions: chats ?? [], windows: native)
+            let timedOut = await windows?.didTimeOut == true
+            guard let self, !Task.isCancelled, choices === group else { return }
             guard !target.app.isTerminated else { finish(confirm: false); return }
-            windowLookup = nil
-            if picker == nil { windows = nil }
-            panel.dial.offerWindows(picker)
+            lookup = nil
+            if picker == nil { choices = nil }
+            panel.dial.offerWindows(picker, unavailable: timedOut || sessions != nil)
         }
     }
 
     private func loadWindowTitles() {
-        guard let source = windows?.source else { return }
-        windowLookup = Task { [weak self] in
+        guard let group = choices, let source = group.windows else { return }
+        lookup = Task { [weak self] in
             let titles = await source.titles()
-            guard let self, !Task.isCancelled, windows?.source === source else { return }
-            windowLookup = nil
+            guard let self, !Task.isCancelled, choices === group else { return }
+            lookup = nil
             panel.dial.setWindowTitles(titles)
         }
     }
 
-    private func activate(window index: Int, in group: WindowGroup) {
-        // Validate the original handle before activating its owner. If the window
-        // disappeared, never silently open a different document in that app.
-        windowActivation = Task { [weak self] in
-            let pid = await group.source.owner(at: index)
-            guard !Task.isCancelled else { return }
-            guard let target = group.owners.first(where: { $0.app.processIdentifier == pid }),
-                !target.app.isTerminated
-            else {
-                self?.windowActivation = nil
-                self?.windowFailed?()
-                return
+    private func activate(_ choice: WindowPicker.Target, in group: Choices, app: ApplicationList.Entry) {
+        activation = Task { [weak self] in
+            defer {
+                if !Task.isCancelled { self?.activation = nil }
             }
-            let raised = await group.source.raise(index)
+            let target: ApplicationList.Entry
+            switch choice {
+            case .session(let index):
+                let opened = await group.sessions?.open(index)
+                guard !Task.isCancelled else { return }
+                guard opened == true else { self?.sessionFailed?(); return }
+                target = app
+            case .window(let index):
+                let pid = await group.windows?.owner(at: index)
+                guard !Task.isCancelled else { return }
+                guard let owner = group.owners.first(where: { $0.app.processIdentifier == pid }),
+                    !owner.app.isTerminated
+                else { self?.windowFailed?(); return }
+                let raised = await group.windows?.raise(index)
+                guard !Task.isCancelled else { return }
+                guard raised == true else { self?.windowFailed?(); return }
+                target = owner
+            }
             guard let self, !Task.isCancelled else { return }
-            windowActivation = nil
-            guard raised else { windowFailed?(); return }
             if !list.bringForward(target) { activationFailed?() }
         }
     }
@@ -341,9 +397,9 @@ final class SwitchController: NSObject {
     private func finish(confirm: Bool) {
         guard let old = active else { return }
         if confirm && panel.dial.deferWindowConfirmation() { return }
-        let group = windows
-        let index = panel.dial.selectedWindow
-        clearWindowLookup()
+        let group = choices
+        let choice = panel.dial.selectedTarget
+        clearChoices()
         active = nil
         displayNumber = nil
         timer?.invalidate()
@@ -356,8 +412,8 @@ final class SwitchController: NSObject {
             panel.dial.clear()
         }
         guard confirm, !old.target.app.isTerminated else { return }
-        if let group, let index {
-            activate(window: index, in: group)
+        if let group, let choice {
+            activate(choice, in: group, app: old.target)
         } else if !list.bringForward(old.target) {
             activationFailed?()
         }

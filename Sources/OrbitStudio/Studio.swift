@@ -27,7 +27,7 @@ enum Studio {
         }
         let painter: DialRenderer
         switch args.first {
-        case "ink": painter = DialRenderer(centerArt: .ink)
+        case "ink", "sessions": painter = DialRenderer(centerArt: .ink)
         case "windows": painter = DialRenderer(centerArt: .paper)
         default: painter = DialRenderer()
         }
@@ -42,7 +42,7 @@ enum Studio {
             return
         }
         let examples = catalog(systemOnly: args.contains("--system-only"))
-        let minimum = ["studies", "ordering", "paper"].contains(args.first ?? "") ? 12 : 30
+        let minimum = ["studies", "ordering", "paper", "sessions"].contains(args.first ?? "") ? 12 : 30
         guard examples.count >= minimum else {
             FileHandle.standardError.write(Data("OrbitStudio needs \(minimum) distinct sample apps.\n".utf8))
             throw CocoaError(.fileNoSuchFile)
@@ -81,17 +81,9 @@ enum Studio {
             }
             try Raster.png(image).write(to: root.appendingPathComponent("\(name).png"))
         }
-        if args.first == "windows" || args.first == "ink" {
-            let collapsed = demoWindows()
+        func comparison(_ name: String, items: [OrbitItem], collapsed: WindowPicker) throws {
             var picker = collapsed
-            try render("Apps")
-            try render("South", selected: 6)
-            try render("LongTitle", long: true)
-            try render("Count", windows: picker)
-            try render("SmallCount", count: 3, windows: picker)
-            try render("PagedCount", count: 30, selected: 29, windows: picker)
             picker.step(1)
-            let items = Array(examples.prefix(12))
             let layout = OrbitLayout(count: items.count, shortEdge: 900)
             let stride = layout.diameter + 32
             let size = CGSize(width: layout.diameter + stride, height: layout.diameter)
@@ -103,7 +95,32 @@ enum Studio {
                     g.translateBy(x: stride, y: 0)
                 }
             }
-            try Raster.png(overview).write(to: root.appendingPathComponent("WindowSelection.png"))
+            try Raster.png(overview).write(to: root.appendingPathComponent("\(name).png"))
+        }
+        if args.first == "sessions" {
+            let id = "com.openai.codex"
+            guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+            else { throw CocoaError(.fileNoSuchFile) }
+            var items = Array(examples.prefix(12))
+            items[2] = OrbitItem(id: id, name: "ChatGPT", icon: NSWorkspace.shared.icon(forFile: app.path))
+            let titles = ["Run tests", "Design review", "Plan a trip", "Release notes", "Project ideas"]
+            let rows = titles.enumerated().map {
+                WindowPicker.Session(title: $0.element, isWorking: $0.offset < 2)
+            }
+            try comparison("SessionSelection", items: items, collapsed: WindowPicker(sessions: rows)!)
+            return
+        }
+        if args.first == "windows" || args.first == "ink" {
+            let collapsed = demoWindows()
+            var picker = collapsed
+            try render("Apps")
+            try render("South", selected: 6)
+            try render("LongTitle", long: true)
+            try render("Count", windows: picker)
+            try render("SmallCount", count: 3, windows: picker)
+            try render("PagedCount", count: 30, selected: 29, windows: picker)
+            picker.step(1)
+            try comparison("WindowSelection", items: Array(examples.prefix(12)), collapsed: collapsed)
             try render("Windows", windows: picker)
             try render("Small", count: 3, windows: picker)
             try render("Contrast", selected: 6, high: true, windows: picker)

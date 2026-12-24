@@ -224,6 +224,114 @@ func windowClicks() throws {
     dial.clear()
 }
 
+@Test("VoiceOver announces the session count separately from the window count")
+func sessionAnnouncement() throws {
+    let session = WindowPicker.Session(title: "Private title", isWorking: true)
+    let single = try #require(WindowPicker(sessions: [session]))
+    #expect(single.announcement.hasPrefix(localized("1 session.", "1 个会话，")))
+    #expect(!single.announcement.contains(session.title))
+    let mixed = try #require(
+        WindowPicker(sessions: [session, session], windows: WindowPicker(minimized: [true, false])))
+    #expect(mixed.announcement.hasPrefix(localized("2 sessions, 2 windows.", "2 个会话，2 个窗口，")))
+}
+
+@Test("Session navigation is explicit, stops ripples, and cannot carry a choice to another application")
+@MainActor
+func sessionNavigation() throws {
+    let dial = makeDial()
+    let picker = try #require(
+        WindowPicker(
+            sessions: [
+                .init(title: "Review", isWorking: true), .init(title: "Tests", isWorking: false),
+            ], windows: WindowPicker(minimized: [false, true])))
+    dial.offerWindows(picker)
+    #expect(dial.selectedTarget == nil)
+    #expect(dial.accessibilityLabel()?.contains("Review") == false)
+    #expect(!dial.deferWindowConfirmation())
+    dial.keyDown(with: key(125))
+    #expect(dial.selectedTarget == .session(0))
+    #expect(dial.accessibilityLabel()?.contains("Review") == true)
+    #expect(dial.ripples.layer?.sublayers?.allSatisfy { $0.animation(forKey: "ripple") == nil } == true)
+    dial.setWindowTitles(["Window A", "Window B"])
+    dial.keyDown(with: key(125))
+    #expect(dial.selectedTarget == .session(1))
+    dial.keyDown(with: key(125))
+    #expect(dial.selectedTarget == .window(0))
+    #expect(dial.accessibilityLabel()?.contains("Window A") == true)
+    dial.select(4)
+    #expect(dial.selectedTarget == nil)
+    dial.clear()
+    #expect(dial.accessibilityLabel() == nil)
+}
+
+@Test("A queued arrow resolves to the requested session, and cancelling discards late results")
+@MainActor
+func pendingSessionSelection() throws {
+    let dial = makeDial()
+    let picker = try #require(
+        WindowPicker(sessions: [
+            .init(title: "First", isWorking: true), .init(title: "Next", isWorking: false),
+        ]))
+    var choices = [WindowPicker.Target]()
+    dial.onConfirm = { [weak dial] in
+        if let target = dial?.selectedTarget { choices.append(target) }
+    }
+    dial.onCancel = { [weak dial] in dial?.clear() }
+    dial.beginWindowSearch()
+    dial.keyDown(with: key(125))
+    dial.keyDown(with: key(125))
+    #expect(dial.deferWindowConfirmation())
+    dial.offerWindows(picker)
+    #expect(choices == [.session(1)])
+    dial.select(4)
+    dial.beginWindowSearch()
+    dial.keyDown(with: key(125))
+    #expect(dial.deferWindowConfirmation())
+    dial.keyDown(with: key(53))
+    dial.offerWindows(picker)
+    #expect(choices == [.session(1)])
+    #expect(dial.selectedTarget == nil)
+}
+
+@Test("A two-window prompt returns after moving away and back, with one arrow choosing the other window")
+@MainActor
+func twoWindowPrompt() throws {
+    let dial = makeDial(.ink)
+    let pair = try #require(WindowPicker(minimized: [false, false]))
+    let label = "App 2, \(pair.announcement)"
+    for keyCode: UInt16 in [125, 126] {
+        dial.select(2)
+        dial.beginWindowSearch()
+        dial.offerWindows(pair)
+        #expect(dial.accessibilityLabel() == label)
+        #expect(dial.selectedTarget == nil)
+        dial.keyDown(with: key(keyCode))
+        #expect(dial.selectedTarget == .window(1))
+        dial.select(3)
+        #expect(dial.accessibilityLabel() == "App 3")
+        #expect(dial.selectedTarget == nil)
+    }
+    dial.clear()
+}
+
+@Test("A missing sidebar or timeout never sends a queued choice to a different app")
+@MainActor
+func unavailableChoices() {
+    let dial = makeDial()
+    var events = [String]()
+    dial.onStep = { _ in events.append("step") }
+    dial.onConfirm = { events.append("confirm") }
+    dial.onCancel = { events.append("cancel") }
+    dial.beginWindowSearch()
+    dial.keyDown(with: key(125))
+    #expect(dial.deferWindowConfirmation())
+    dial.offerWindows(nil, unavailable: true)
+    #expect(events == ["cancel"])
+    #expect(dial.selectedTarget == nil)
+    #expect(!dial.isConfirmingWindow)
+    dial.clear()
+}
+
 @Test("The default dial keeps the print still and stops ripples when reading windows or dismissing")
 @MainActor
 func inkSelection() throws {
