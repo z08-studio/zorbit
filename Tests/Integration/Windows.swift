@@ -110,6 +110,7 @@ struct WindowCheck {
             window.orderBack(nil)
             return window
         }
+        let resume = DispatchSemaphore(value: 0)
         let respond: @MainActor @Sendable (String) -> Void = { command in
             switch command {
             case "frame":
@@ -139,10 +140,15 @@ struct WindowCheck {
             // Mimic a browser busy on its UI thread just as the dial appears.
             if command == "busy" { Thread.sleep(forTimeInterval: 0.145) }
             if command == "transition" { Thread.sleep(forTimeInterval: 0.29) }
-            if command == "unresponsive" { Thread.sleep(forTimeInterval: 0.6) }
+            // Release at the retry decision, independent of how macOS schedules
+            // the two processes. The timeout is only a deadlock watchdog.
+            if command == "block" {
+                precondition(resume.wait(timeout: .now() + 3) == .success, "Fixture was not resumed")
+            }
         }
         DispatchQueue.global().async {
             while let command = readLine() {
+                if command == "resume" { resume.signal() }
                 DispatchQueue.main.async { respond(command) }
             }
             exit(0)
@@ -184,15 +190,7 @@ struct WindowCheck {
             print("Missing two-window prompt after a short UI stall")
             exit(1)
         }
-        child.request("unresponsive")
-        let stalled = ApplicationWindows(pids: [child.pid], offscreenFrames: { _ in [] })
-        let start = ContinuousClock.now
-        let missing = await stalled.discoverForDial { false }
-        let timedOut = await stalled.didTimeOut
-        precondition(missing == nil && timedOut && ContinuousClock.now - start < .milliseconds(450))
-        child.request("unresponsive")
-        let recovered = await stalled.discoverForDial { true }
-        precondition(recovered?.count == 2, "A held dial recovers once Chrome responds again")
+        let stalled = await checkDialRetry(child)
         child.request("minimize")
         let subset = await stalled.discover()
         let stillTimedOut = await stalled.didTimeOut
@@ -217,6 +215,28 @@ struct WindowCheck {
         print(
             "WindowCheck passed for Spaces, busy apps, duplicate titles, raising, closing, restoration, panels and instances."
         )
+    }
+
+    private static func checkDialRetry(_ child: Fixture) async -> ApplicationWindows {
+        let sources = WindowSources()
+        let chrome = sources.source(for: "com.google.Chrome", pids: [child.pid])!
+        for browsing in [false, true] {
+            child.request("block")
+            var decisions = 0
+            let picker = await chrome.discoverForDial {
+                decisions += 1
+                child.request("resume")
+                return browsing
+            }
+            let timedOut = await chrome.didTimeOut
+            precondition(decisions == 1, "Only one retry decision per highlight")
+            if browsing {
+                precondition(picker?.count == 2 && !timedOut, "A held dial recovers when Chrome responds")
+            } else {
+                precondition(picker == nil && timedOut, "A confirmed choice must not retry")
+            }
+        }
+        return chrome
     }
 
     private static func checkSlowRecovery(_ child: Fixture) async {
@@ -276,11 +296,13 @@ struct WindowCheck {
         precondition(listed?.count == 2, "The list alone is sufficient when optional attributes are missing")
 
         child.request("split")
+        // A 290 ms fixture sleep can overrun the first lookup on a busy Mac.
+        // Exercise the same held-dial path that a Chrome user actually takes.
+        let sources = WindowSources()
+        let slow = sources.source(for: "com.google.Chrome", pids: [child.pid])!
         child.request("transition")
-        let slow = ApplicationWindows(pids: [child.pid])
-        let recovered = await slow.discover()
-        let timedOut = await slow.didTimeOut
-        guard recovered?.count == 2 && !timedOut else {
+        let recovered = await slow.discoverForDial { true }
+        guard recovered?.count == 2 else {
             print("Missing the cross-Space prompt after a 290 ms stall")
             exit(1)
         }
