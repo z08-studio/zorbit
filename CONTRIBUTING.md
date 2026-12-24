@@ -20,14 +20,13 @@ make run
 | --- | --- |
 | `swift test -c debug` / `make test` | Run the core and rendering tests in Debug or Release. |
 | `make test-workspace` | Exercise the app list against simulated process changes, including multiple instances. No keyboard events are posted. |
-| `make test-windows` | Exercise the shipping Accessibility code against two private test processes. Requires an already authorized test host. Checks title changes, duplicate names, closed windows and raising. The minimized attribute is simulated to avoid changing the Dock. No keystrokes or permission requests. |
 | `ELECTRON_PATH=/path/to/Electron.app/Contents/MacOS/Electron make test-sessions` | Exercise the session provider against a local sidebar with synthetic conversations. Requires an authorized test host and a local Electron executable (tested with 40.10.6). This optional test never opens ChatGPT. Electron is only used for this fixture. |
 | `make test-intel` | Run x86_64 tests using a separate test host. On Apple silicon, this requires Rosetta. |
 | `make replay` | Print CSV results for [synthetic switching paths](Documentation/Ordering.md). |
-| `make preview` | Explore the dial without switching apps. Tab moves, P cycles through Ink Mountains, Paper Eclipse and Daily Landscape, W toggles sample Safari windows, S changes size, T advances the clock, D changes day and Esc closes. |
-| `swift run -c release OrbitStudio ink Local/InkProofs --system-only` | Render Ink Mountains with the same app and window cases as the Paper Eclipse proofs. Use the interactive preview to see the two ripples. |
+| `make preview` | Explore the dial without switching apps. Tab moves, P cycles through Ink Mountains, Paper Eclipse and Daily Landscape, S changes size, T advances the clock, D changes day and Esc closes. |
+| `swift run -c release OrbitStudio ink Local/InkProofs --system-only` | Render Ink Mountains with sample apps and different selections. Use the interactive preview to see the two ripples. |
+| `swift run -c release OrbitStudio interactive --sessions --system-only` | Try the ChatGPT session picker with sample data and the installed ChatGPT icon. |
 | `swift run -c release OrbitStudio sessions Local/SessionProofs --system-only` | Render the collapsed and expanded session list with sample data. Uses the installed ChatGPT app icon without opening the app or reading any conversations. |
-| `swift run -c release OrbitStudio windows Local/WindowProofs --system-only` | Render the same dial with the picker off, collapsed and expanded, plus small, paged, high-contrast and long-title cases. |
 | `make proofs` | Regenerate design examples with icons from your Mac. This replaces the sample images in the working tree. |
 | `make guide` | Build the standalone Chinese guide in `dist` with Python 3. |
 

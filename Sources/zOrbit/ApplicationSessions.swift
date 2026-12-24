@@ -5,7 +5,7 @@ import OrbitCore
 /// One provider per highlighted application. Keep native handles inside the
 /// provider and pass only display data and snapshot indices to the dial.
 protocol SessionSource: Actor {
-    func discover() async -> [WindowPicker.Session]
+    func discover() async -> [SessionPicker.Session]
     func open(_ index: Int) -> Bool
 }
 
@@ -22,7 +22,7 @@ enum ApplicationSessions {
 private actor ChatGPTSessions: SessionSource {
     private struct Destination {
         let button: AXUIElement
-        let session: WindowPicker.Session
+        let session: SessionPicker.Session
     }
 
     private let pid: pid_t
@@ -37,7 +37,7 @@ private actor ChatGPTSessions: SessionSource {
 
     init(pid: pid_t) { self.pid = pid }
 
-    func discover() async -> [WindowPicker.Session] {
+    func discover() async -> [SessionPicker.Session] {
         guard targets.isEmpty, pid > 0, pid != getpid(), AXIsProcessTrusted() else { return [] }
         let query = SidebarQuery(pid: pid)
         // Electron may still be attaching its Accessibility tree on the first
@@ -156,18 +156,30 @@ private struct SidebarQuery {
         return result as? [AXUIElement] ?? []
     }
 
-    private func mainWindow() -> AXUIElement? {
+    /// Inactive Electron apps can omit both focus attributes. In that case
+    /// follow only the first content child. Never collect a list of windows.
+    private func sidebarHost() -> AXUIElement? {
         let app = AXUIElementCreateApplication(pid)
-        if let window = element(app, "AXMainWindow") ?? element(app, "AXFocusedWindow") { return window }
-        // Background apps sometimes have no main window. Only fall back if
-        // there is exactly one candidate, and still validate its sidebar.
-        guard let windows = value(app, kAXWindowsAttribute) as? [AXUIElement], windows.count == 1
-        else { return nil }
-        return windows.first
+        if let host = element(app, kAXMainWindowAttribute) ?? element(app, kAXFocusedWindowAttribute) {
+            return host
+        }
+        func child(at index: Int) -> AXUIElement? {
+            guard prepare(app) else { return nil }
+            var result: CFArray?
+            guard
+                AXUIElementCopyAttributeValues(app, kAXChildrenAttribute as CFString, index, 1, &result)
+                    == .success
+            else { return nil }
+            return (result as? [AXUIElement])?.first
+        }
+        guard let first = child(at: 0) else { return nil }
+        let host = string(first, kAXRoleAttribute) == kAXMenuBarRole ? child(at: 1) : first
+        guard let host, string(host, kAXRoleAttribute) == kAXWindowRole else { return nil }
+        return host
     }
 
     func navigation() -> AXUIElement? {
-        guard var root = mainWindow() else { return nil }
+        guard var root = sidebarHost() else { return nil }
         for _ in 0..<14 {
             if string(root, "AXRole") == "AXWebArea" { break }
             guard let child = (value(root, "AXChildren") as? [AXUIElement])?.first else { return nil }

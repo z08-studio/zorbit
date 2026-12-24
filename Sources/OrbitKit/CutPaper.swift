@@ -2,7 +2,7 @@ import AppKit
 import OrbitCore
 
 /// A cut-paper print in a unit square. Only the center moves. The ring,
-/// caption and window controls live on the transparent plate above it.
+/// caption and session controls live on the transparent plate above it.
 @MainActor
 package enum CutPaper {
     private static let gold = Ink(0xffcf8d)

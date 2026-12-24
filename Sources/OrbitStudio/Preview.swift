@@ -9,7 +9,7 @@ final class Preview {
     private let hint = NSTextField(labelWithString: "")
     private let window: NSWindow
     private let source: [OrbitItem]
-    private let sampleWindows = Studio.demoWindows()
+    private let sampleSessions: SessionPicker?
     private let sampleIndex = 2
     private var session: SwitchSession!
     private var index = 1
@@ -17,12 +17,11 @@ final class Preview {
     private var day = 20261218
     private var centerArt: CenterArt = .standard
     private var keys: Any?
-    private var showWindows = false
     private let sizes = [3, 12, 30]
 
-    init(_ source: [OrbitItem], showWindows: Bool = false) {
+    init(_ source: [OrbitItem], sampleSessions: SessionPicker?) {
         self.source = source
-        self.showWindows = showWindows
+        self.sampleSessions = sampleSessions
         NSApp.setActivationPolicy(.regular)
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 760, height: 680),
@@ -52,11 +51,11 @@ final class Preview {
         }
         dial.onCancel = { NSApp.terminate(nil) }
         dial.onConfirm = { [weak self] in
-            guard let self, self.showWindows else { return }
+            guard let self, let sampleSessions else { return }
             var target = self.source[session.selected].name
-            if let index = dial.selectedWindow { target += "  ·  " + sampleWindows.rows[index].title }
+            if let index = dial.selectedSession { target += "  ·  " + sampleSessions.rows[index].title }
             hint.stringValue = localized("Selected \(target) in the preview", "预览选中「\(target)」")
-            if session.selected == sampleIndex { dial.offerWindows(sampleWindows) }
+            if session.selected == sampleIndex { dial.offerSessions(sampleSessions) }
         }
         keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self else { return e }
@@ -71,7 +70,6 @@ final class Preview {
                 update(keep: true)
             case "t": centerArt = .daylight; time = (time + 180) % 1440; update(keep: true)
             case "d": centerArt = .daylight; day += 1; update(keep: true)
-            case "w": self.showWindows.toggle(); update(keep: true)
             case "q": NSApp.terminate(nil)
             default: return e
             }
@@ -91,15 +89,15 @@ final class Preview {
     private func select(viaPointer: Bool = false) {
         dial.select(session.selected, viaPointer: viaPointer)
         updateHint()
-        if showWindows && session.selected == sampleIndex { dial.offerWindows(sampleWindows) }
+        if let sampleSessions, session.selected == sampleIndex { dial.offerSessions(sampleSessions) }
     }
 
     private func updateHint() {
-        hint.isHidden = !showWindows
+        hint.isHidden = sampleSessions == nil
         let app = source[sampleIndex].name
         hint.stringValue = localized(
             "Try ↑ ↓ or click the count on \(app). Return confirms. Esc closes this preview.",
-            "选中 \(app) 后，按 ↑ ↓ 或点窗口数选择窗口。回车确认，Esc 关闭预览。")
+            "选中 \(app) 后，按 ↑ ↓ 或点会话数选择会话。回车确认，Esc 关闭预览。")
     }
 
     func update(keep: Bool = false) {
@@ -122,7 +120,7 @@ final class Preview {
         select()
         window.title =
             localized(
-                "zOrbit Studio   ·   Tab Select    P Art    W Windows    S Size    T Time    D Date    Esc Close",
-                "zOrbit 预览   ·   Tab 选应用    P 图案    W 窗口    S 尺寸    T 时间    D 日期    Esc 退出")
+                "zOrbit Studio   ·   Tab Select    P Art    S Size    T Time    D Date    Esc Close",
+                "zOrbit 预览   ·   Tab 选应用    P 图案    S 尺寸    T 时间    D 日期    Esc 退出")
     }
 }

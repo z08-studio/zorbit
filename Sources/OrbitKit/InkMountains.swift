@@ -2,7 +2,7 @@ import AppKit
 import ImageIO
 import OrbitCore
 
-/// Unlabelled paper sheets. All icons, titles, highlights and window controls
+/// Unlabelled paper sheets. All icons, titles, highlights and session controls
 /// are still drawn live, at the current dial size.
 final class InkMountains {
     static let ivory = Ink(0xfffcf0)

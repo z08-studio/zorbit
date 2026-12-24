@@ -3,10 +3,18 @@ import OrbitCore
 import OrbitKit
 import Testing
 
+func samplePicker() -> SessionPicker? {
+    SessionPicker([
+        .init(title: "One", isWorking: true),
+        .init(title: "中文标题", isWorking: false),
+        .init(title: "Three", isWorking: false),
+    ])
+}
+
 @MainActor
 private func proof(
     _ painter: DialRenderer, choice: Int, minute: Int = 1120, day: Int = 20261218,
-    high: Bool = false, count: Int = 12, title: String = "App", windows: WindowPicker? = nil
+    high: Bool = false, count: Int = 12, title: String = "App", sessions: SessionPicker? = nil
 ) throws -> Data {
     _ = NSApplication.shared
     let icon = NSWorkspace.shared.icon(forFile: "/System/Library/CoreServices/Finder.app")
@@ -16,24 +24,25 @@ private func proof(
         painter.draw(
             in: g, items: entries, layout: layout, selected: choice,
             edition: Edition(day: day, minute: minute), scale: 1, highContrast: high, solid: true,
-            windows: windows)
+            sessions: sessions)
     }
     return try Raster.png(image)
 }
 
-@Test("The count and an open window list repaint only the center of the dial")
+@Test("The count and an open session list repaint only the center of the dial")
 @MainActor
-func windowRendering() throws {
+func sessionRendering() throws {
     let dial = DialRenderer()
     let base = try proof(dial, choice: 6)
-    var picker = try #require(WindowPicker(minimized: [false, false, true]))
-    let count = try proof(dial, choice: 6, windows: picker)
-    picker.setTitles(["One", "中文标题", "Minimized"])
-    #expect(try proof(dial, choice: 6, windows: picker) == count)
+    var picker = try #require(samplePicker())
+    let count = try proof(dial, choice: 6, sessions: picker)
+    let renamed = try #require(
+        SessionPicker(Array(repeating: .init(title: "Other", isWorking: false), count: 3)))
+    #expect(try proof(dial, choice: 6, sessions: renamed) == count)
     picker.step(1)
-    let opened = try proof(dial, choice: 6, windows: picker)
+    let opened = try proof(dial, choice: 6, sessions: picker)
     picker.step(1)
-    let other = try proof(dial, choice: 6, windows: picker)
+    let other = try proof(dial, choice: 6, sessions: picker)
     #expect(Set([base, count, opened, other]).count == 4)
     #expect(try proof(dial, choice: 6) == base)
     let plain = try #require(NSBitmapImageRep(data: base))
@@ -145,11 +154,11 @@ func inkRendering() throws {
         }
     }
     #expect(try proof(dial, choice: 2, high: true) != a)
-    var picker = try #require(WindowPicker(minimized: [false, false, true]))
-    let count = try proof(dial, choice: 29, count: 30, title: "演示文稿与产品设计草案", windows: picker)
+    var picker = try #require(samplePicker())
+    let count = try proof(dial, choice: 29, count: 30, title: "演示文稿与产品设计草案", sessions: picker)
     picker.step(1)
-    let list = try proof(dial, choice: 29, count: 30, title: "演示文稿与产品设计草案", windows: picker)
+    let list = try proof(dial, choice: 29, count: 30, title: "演示文稿与产品设计草案", sessions: picker)
     #expect(count != list)
-    // A cached plate must not keep the last size, contrast, or window overlay.
+    // A cached plate must not keep the last size, contrast, or session overlay.
     #expect(try proof(dial, choice: 2) == a)
 }

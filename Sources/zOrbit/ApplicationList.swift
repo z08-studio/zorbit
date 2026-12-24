@@ -165,19 +165,6 @@ final class ApplicationList: NSObject {
         return Snapshot(entries: entries, session: session)
     }
 
-    /// Only the explicit window picker needs all instances behind an app slot.
-    /// Keep the normal activation target first, even if the workspace lists it last.
-    func instances(of target: Entry) -> [Entry] {
-        var instances = [target]
-        for app in workspace.runningApplications
-        where app.processIdentifier != target.app.processIdentifier && eligible(app)
-            && key(app) == target.item.id
-        {
-            instances.append(entry(app))
-        }
-        return instances
-    }
-
     @discardableResult
     func bringForward(_ target: Entry) -> Bool {
         guard eligible(target.app) else { return false }

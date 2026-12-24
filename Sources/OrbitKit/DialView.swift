@@ -46,17 +46,15 @@ public final class DialView: NSView {
     public var onStep: ((Int) -> Void)?
     public var onPage: ((Int) -> Void)?
     public var onModifiers: (() -> Void)?
-    public var onWindowOpen: (() -> Void)?
-    public var selectedWindow: Int? { windows?.selected }
-    public var selectedTarget: WindowPicker.Target? { windows?.selectedTarget }
-    private struct WindowSearch {
+    public var selectedSession: Int? { sessions?.selected }
+    private struct SessionSearch {
         var steps = 0
         var confirming = false
     }
-    public var isConfirmingWindow: Bool { search?.confirming == true }
-    private var windows: WindowPicker?
-    private var search: WindowSearch?
-    private var windowAnchor: CGPoint?
+    public var isConfirmingSession: Bool { search?.confirming == true }
+    private var sessions: SessionPicker?
+    private var search: SessionSearch?
+    private var sessionAnchor: CGPoint?
     private var layoutModel: OrbitLayout?
     private var items = [OrbitItem]()
     private var chosen = 0
@@ -137,7 +135,7 @@ public final class DialView: NSView {
         voice?.cancel()
         voice = nil
         layoutModel = nil
-        resetWindows()
+        resetSessions()
         light.needsDisplay = true
         items.removeAll(keepingCapacity: true)
         setAccessibilityLabel(nil)
@@ -151,7 +149,7 @@ public final class DialView: NSView {
     }
 
     private func updateName() {
-        let name = items[chosen].name + (windows.map { ", \($0.announcement)" } ?? "")
+        let name = items[chosen].name + (sessions.map { ", \($0.announcement)" } ?? "")
         setAccessibilityLabel(name)
         voice?.cancel()
         guard workspace.isVoiceOverEnabled else { return }
@@ -171,58 +169,49 @@ public final class DialView: NSView {
         if let window {
             let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
             pointer = PointerIntent(at: point)
-            windowAnchor = point
+            sessionAnchor = point
         }
     }
 
-    private func resetWindows() {
-        windows = nil
+    private func resetSessions() {
+        sessions = nil
         search = nil
-        windowAnchor = nil
+        sessionAnchor = nil
     }
 
-    public func beginWindowSearch() {
-        search = WindowSearch()
+    public func beginSessionSearch() {
+        search = SessionSearch()
     }
 
     /// A plain release never waits on another process. If an arrow already
-    /// requested a window, freeze that choice until discovery finishes or Esc.
-    public func deferWindowConfirmation() -> Bool {
+    /// requested a session, freeze that choice until discovery finishes or Esc.
+    public func deferSessionConfirmation() -> Bool {
         guard let steps = search?.steps, steps != 0 else { return false }
         search?.confirming = true
         return true
     }
 
-    public func offerWindows(_ picker: WindowPicker?, unavailable: Bool = false) {
+    public func offerSessions(_ picker: SessionPicker?) {
         guard layoutModel != nil else { return }
         let pending = search
         search = nil
-        windows = picker
-        if let pending, pending.steps != 0 {
-            // A missing sidebar or an unresponsive application is different
-            // from a confirmed single window. Never redirect a queued choice.
-            if unavailable && picker == nil {
-                if pending.confirming { onCancel?() }
-                return
-            }
-            if pending.confirming {
-                // No title request or redraw is needed after the user let go.
-                if picker == nil { onStep?(pending.steps) } else { windows?.step(pending.steps) }
-                onConfirm?()
-            } else {
-                verticalStep(pending.steps)
-            }
-        } else if picker != nil {
+        sessions = picker
+        guard let pending, pending.steps != 0 else {
             updateName()
             plate.needsDisplay = true
+            return
         }
-    }
-
-    public func setWindowTitles(_ titles: [String]) {
-        guard selectedWindow != nil else { return }
-        windows?.setTitles(titles)
-        updateName()
-        plate.needsDisplay = true
+        // Never reinterpret an arrow intended for a missing chat as an app switch.
+        guard picker != nil else {
+            if pending.confirming { onCancel?() }
+            return
+        }
+        if pending.confirming {
+            sessions?.step(pending.steps)
+            onConfirm?()
+        } else {
+            verticalStep(pending.steps)
+        }
     }
 
     private func verticalStep(_ delta: Int) {
@@ -230,9 +219,9 @@ public final class DialView: NSView {
             search?.steps += delta
             return
         }
-        guard windows != nil else { onStep?(delta); return }
-        let opening = selectedWindow == nil
-        windows?.step(delta)
+        guard sessions != nil else { onStep?(delta); return }
+        let opening = selectedSession == nil
+        sessions?.step(delta)
         anchorPointer()
         updateName()
         plate.needsDisplay = true
@@ -241,7 +230,6 @@ public final class DialView: NSView {
             stopAllMotion()
             paperLayer.needsDisplay = true
             light.needsDisplay = true
-            onWindowOpen?()
         }
     }
 
@@ -257,7 +245,7 @@ public final class DialView: NSView {
         let moveLight = animate && samePage && abs(travel) < 2.3 && abs(travel) > 0.001
         motion = moveLight ? (now, origin, travel) : nil
         chosen = index
-        resetWindows()
+        resetSessions()
         if centerArt == .ink { ripples.play(radius: layout.radius, reduceMotion: !animate) }
         if centerArt == .paper {
             paper.advance(at: now, animated: animate)
@@ -341,7 +329,7 @@ public final class DialView: NSView {
             scale: window?.backingScaleFactor ?? 2,
             highContrast: workspace.accessibilityDisplayShouldIncreaseContrast,
             solid: workspace.accessibilityDisplayShouldReduceTransparency,
-            includeLight: false, windows: windows)
+            includeLight: false, sessions: sessions)
     }
 
     private func drawLight(_ g: CGContext) {
@@ -353,15 +341,15 @@ public final class DialView: NSView {
     }
 
     public override func mouseMoved(with event: NSEvent) {
-        guard hoverEnabled, !isConfirmingWindow, let layout = layoutModel else { return }
+        guard hoverEnabled, !isConfirmingSession, let layout = layoutModel else { return }
         let point = convert(event.locationInWindow, from: nil)
-        if let windows {
-            let dial = WindowDial(layout: layout, picker: windows)
+        if let sessions {
+            let dial = SessionDial(layout: layout, picker: sessions)
             if dial.contains(point) {
-                if let anchor = windowAnchor, hypot(point.x - anchor.x, point.y - anchor.y) < 4 { return }
-                windowAnchor = nil
-                if let index = dial.row(at: point), index != selectedWindow {
-                    self.windows?.select(index)
+                if let anchor = sessionAnchor, hypot(point.x - anchor.x, point.y - anchor.y) < 4 { return }
+                sessionAnchor = nil
+                if let index = dial.row(at: point), index != selectedSession {
+                    self.sessions?.select(index)
                     updateName()
                     plate.needsDisplay = true
                 }
@@ -374,15 +362,15 @@ public final class DialView: NSView {
     }
     public override func mouseDragged(with event: NSEvent) { mouseMoved(with: event) }
     public override func mouseDown(with event: NSEvent) {
-        guard !isConfirmingWindow, let layout = layoutModel else { return }
+        guard !isConfirmingSession, let layout = layoutModel else { return }
         let point = convert(event.locationInWindow, from: nil)
-        if let windows {
-            let dial = WindowDial(layout: layout, picker: windows)
+        if let sessions {
+            let dial = SessionDial(layout: layout, picker: sessions)
             if dial.contains(point) {
-                if selectedWindow == nil && dial.countButton.insetBy(dx: -5, dy: -5).contains(point) {
+                if selectedSession == nil && dial.countButton.insetBy(dx: -5, dy: -5).contains(point) {
                     verticalStep(0)
                 } else if let index = dial.row(at: point) {
-                    self.windows?.select(index)
+                    self.sessions?.select(index)
                     onConfirm?()
                 } else {
                     onCancel?()
@@ -391,7 +379,7 @@ public final class DialView: NSView {
             }
         }
         if let hit = layout.hit(point, page: layout.page(of: chosen)) {
-            resetWindows()
+            resetSessions()
             onSelect?(hit)
             onConfirm?()
         } else {
@@ -400,7 +388,7 @@ public final class DialView: NSView {
     }
     public override func rightMouseDown(with event: NSEvent) { onCancel?() }
     public override func scrollWheel(with event: NSEvent) {
-        guard !isConfirmingWindow, let layout = layoutModel else { return }
+        guard !isConfirmingSession, let layout = layoutModel else { return }
         let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
         let delta = abs(dx) > abs(dy) ? dx : dy
         if let offset = scroll.push(
@@ -408,8 +396,8 @@ public final class DialView: NSView {
             precise: event.hasPreciseScrollingDeltas,
             began: event.phase.contains(.began), momentum: !event.momentumPhase.isEmpty)
         {
-            if let windows,
-                WindowDial(layout: layout, picker: windows)
+            if let sessions,
+                SessionDial(layout: layout, picker: sessions)
                     .contains(convert(event.locationInWindow, from: nil))
             {
                 verticalStep(offset)
@@ -422,7 +410,7 @@ public final class DialView: NSView {
     }
     public override func flagsChanged(with event: NSEvent) { onModifiers?() }
     public override func keyDown(with event: NSEvent) {
-        guard !isConfirmingWindow || event.keyCode == 53 else { return }
+        guard !isConfirmingSession || event.keyCode == 53 else { return }
         switch event.keyCode {
         case 53: onCancel?()
         case 36, 76: onConfirm?()

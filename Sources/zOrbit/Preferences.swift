@@ -20,13 +20,6 @@ final class Preferences: ObservableObject {
             controller.centerArt = centerArt
         }
     }
-    @Published var windowSelection: Bool {
-        didSet {
-            defaults.set(windowSelection, forKey: "windowSelection")
-            controller.windowSelection = windowSelection
-            syncAccessibility(forceUpdate: true)
-        }
-    }
     @Published var chatGPTSessions: Bool {
         didSet {
             defaults.set(chatGPTSessions, forKey: "chatGPTSessions")
@@ -59,24 +52,18 @@ final class Preferences: ObservableObject {
         self.centerArt = CenterArt(rawValue: defaults.string(forKey: "centerArt") ?? "") ?? .standard
         self.switchOrder = SwitchOrder(rawValue: defaults.string(forKey: "switchOrder") ?? "") ?? .standard
         self.pointerEnabled = defaults.object(forKey: "pointerSelection") as? Bool ?? true
-        self.windowSelection = defaults.bool(forKey: "windowSelection")
+        // Retire the old opt-in without changing the independent ChatGPT setting.
+        defaults.removeObject(forKey: "windowSelection")
         self.chatGPTSessions = defaults.bool(forKey: "chatGPTSessions")
         controller.switchOrder = switchOrder
         controller.centerArt = centerArt
         controller.pointerEnabled = pointerEnabled
-        controller.windowSelection = windowSelection
         controller.chatGPTSessions = chatGPTSessions
         syncAccessibility()
         driver.statusChanged = { [weak self] in self?.readDriver() }
         controller.activationFailed = { [weak self] in
             self?.message = localized("The app could not be activated. Try again.", "未能激活应用，请重试。")
             self?.onChange?()
-        }
-        controller.windowFailed = { [weak self] in
-            self?.message = localized(
-                "The selected window is no longer available. Try again.",
-                "选中的窗口已不可用，请重新选择。")
-            self?.syncAccessibility(forceUpdate: true)
         }
         controller.sessionFailed = { [weak self] in
             self?.message = localized(
@@ -117,7 +104,7 @@ final class Preferences: ObservableObject {
     }
 
     private func syncAccessibility(forceUpdate: Bool = false) {
-        let authorized = (windowSelection || chatGPTSessions) && AXIsProcessTrusted()
+        let authorized = chatGPTSessions && AXIsProcessTrusted()
         guard forceUpdate || authorized != hasAccessibility else { return }
         hasAccessibility = authorized
         onChange?()
@@ -151,7 +138,7 @@ final class Preferences: ObservableObject {
     }
 
     func requestAccessibility() {
-        guard selection == .commandTab || windowSelection || chatGPTSessions else { return }
+        guard selection == .commandTab || chatGPTSessions else { return }
         if AXIsProcessTrusted() {
             syncAccessibility()
             if selection == .commandTab && !paused { apply() }

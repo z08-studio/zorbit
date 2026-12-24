@@ -13,9 +13,11 @@ enum Studio {
         }
         _ = NSApplication.shared
         if args.first == "interactive" {
-            let examples = catalog(systemOnly: args.contains("--system-only"))
+            var examples = catalog(systemOnly: args.contains("--system-only"))
             guard examples.count >= 30 else { throw CocoaError(.fileNoSuchFile) }
-            let demo = Preview(examples, showWindows: args.contains("--windows"))
+            let includeSessions = args.contains("--sessions")
+            if includeSessions { examples[2] = try chatItem() }
+            let demo = Preview(examples, sampleSessions: includeSessions ? demoSessions() : nil)
             withExtendedLifetime(demo) { NSApp.run() }
             return
         }
@@ -28,7 +30,6 @@ enum Studio {
         let painter: DialRenderer
         switch args.first {
         case "ink", "sessions": painter = DialRenderer(centerArt: .ink)
-        case "windows": painter = DialRenderer(centerArt: .paper)
         default: painter = DialRenderer()
         }
         if args.first == "icons" {
@@ -63,7 +64,7 @@ enum Studio {
         func render(
             _ name: String, count: Int = 12, selected: Int = 2, minute: Int = 1120,
             date: Int = 20261218, high: Bool = false, edge: CGFloat = 900,
-            long: Bool = false, windows: WindowPicker? = nil
+            long: Bool = false
         ) throws {
             let layout = OrbitLayout(count: count, shortEdge: edge)
             var items = Array(examples.prefix(count))
@@ -77,11 +78,14 @@ enum Studio {
             let image = Raster.image(size: size) { g in
                 painter.draw(
                     in: g, items: items, layout: layout, selected: selected,
-                    edition: edition, highContrast: high, solid: true, windows: windows)
+                    edition: edition, highContrast: high, solid: true)
             }
             try Raster.png(image).write(to: root.appendingPathComponent("\(name).png"))
         }
-        func comparison(_ name: String, items: [OrbitItem], collapsed: WindowPicker) throws {
+        if args.first == "sessions" {
+            var items = Array(examples.prefix(12))
+            items[2] = try chatItem()
+            let collapsed = demoSessions()
             var picker = collapsed
             picker.step(1)
             let layout = OrbitLayout(count: items.count, shortEdge: 900)
@@ -91,46 +95,17 @@ enum Studio {
                 for state in [collapsed, picker] {
                     painter.draw(
                         in: g, items: items, layout: layout, selected: 2,
-                        edition: Edition(day: day, minute: 1120), scale: 1.5, solid: true, windows: state)
+                        edition: Edition(day: day, minute: 1120), scale: 1.5, solid: true, sessions: state)
                     g.translateBy(x: stride, y: 0)
                 }
             }
-            try Raster.png(overview).write(to: root.appendingPathComponent("\(name).png"))
-        }
-        if args.first == "sessions" {
-            let id = "com.openai.codex"
-            guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-            else { throw CocoaError(.fileNoSuchFile) }
-            var items = Array(examples.prefix(12))
-            items[2] = OrbitItem(id: id, name: "ChatGPT", icon: NSWorkspace.shared.icon(forFile: app.path))
-            let titles = ["Run tests", "Design review", "Plan a trip", "Release notes", "Project ideas"]
-            let rows = titles.enumerated().map {
-                WindowPicker.Session(title: $0.element, isWorking: $0.offset < 2)
-            }
-            try comparison("SessionSelection", items: items, collapsed: WindowPicker(sessions: rows)!)
+            try Raster.png(overview).write(to: root.appendingPathComponent("SessionSelection.png"))
             return
         }
-        if args.first == "windows" || args.first == "ink" {
-            let collapsed = demoWindows()
-            var picker = collapsed
+        if args.first == "ink" {
             try render("Apps")
             try render("South", selected: 6)
             try render("LongTitle", long: true)
-            try render("Count", windows: picker)
-            try render("SmallCount", count: 3, windows: picker)
-            try render("PagedCount", count: 30, selected: 29, windows: picker)
-            picker.step(1)
-            try comparison("WindowSelection", items: Array(examples.prefix(12)), collapsed: collapsed)
-            try render("Windows", windows: picker)
-            try render("Small", count: 3, windows: picker)
-            try render("Contrast", selected: 6, high: true, windows: picker)
-            try render("LongApp", long: true, windows: picker)
-            picker.step(1)
-            try render("Minimized", selected: 6, windows: picker)
-            var many = demoWindows(count: 14)
-            many.step(7)
-            try render("LongList", count: 30, selected: 29, long: true, windows: many)
-            try render("LongListSmall", count: 3, long: true, windows: many)
             return
         }
         try render("Dusk")
@@ -181,14 +156,19 @@ enum Studio {
         print("120 offscreen @2x light-only renders, \(ms) ms average")
     }
 
-    static func demoWindows(count: Int = 3) -> WindowPicker {
-        var picker = WindowPicker(minimized: (0..<count).map { $0 == count - 1 })!
-        let names = ["Apple Developer", "zOrbit · GitHub", "周末旅行计划"]
-        picker.setTitles(
-            (0..<count).map { i in
-                names.indices.contains(i) ? names[i] : "Project \(i + 1) — Research and field notes"
-            })
-        return picker
+    private static func chatItem() throws -> OrbitItem {
+        let id = "com.openai.codex"
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+        else { throw CocoaError(.fileNoSuchFile) }
+        return OrbitItem(id: id, name: "ChatGPT", icon: NSWorkspace.shared.icon(forFile: app.path))
+    }
+
+    private static func demoSessions() -> SessionPicker {
+        let titles = ["Run tests", "Design review", "Plan a trip", "Release notes", "Project ideas"]
+        let sessions = titles.enumerated().map {
+            SessionPicker.Session(title: $0.element, isWorking: $0.offset < 2)
+        }
+        return SessionPicker(sessions)!
     }
 
     static func catalog(systemOnly: Bool) -> [OrbitItem] {

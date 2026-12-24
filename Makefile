@@ -1,4 +1,4 @@
-.PHONY: app universal run test test-intel test-workspace test-windows test-sessions preview proofs replay integration roster dmg-tools dmg verify guide release
+.PHONY: app universal run test test-intel test-workspace test-sessions preview proofs replay integration roster dmg-tools dmg verify guide release
 app:
 	Scripts/build-app.sh
 universal:
@@ -11,8 +11,6 @@ test-intel:
 	Tests/Intel/run.sh
 test-workspace:
 	Tests/Integration/workspace.sh
-test-windows:
-	Tests/Integration/workspace.sh --windows
 test-sessions:
 	Tests/Integration/workspace.sh --sessions
 preview:
@@ -27,7 +25,6 @@ proofs:
 	cp Local/PaperProofs/Fold-0.png Design/Proofs/Paper.png
 	swift run -c release OrbitStudio ink Local/InkProofs --system-only
 	cp Local/InkProofs/Apps.png Design/Proofs/InkMountains.png
-	cp Local/InkProofs/WindowSelection.png Design/Proofs/
 integration:
 	Tests/Integration/run.sh
 roster:

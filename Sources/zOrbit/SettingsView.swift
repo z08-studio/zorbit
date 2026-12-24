@@ -87,7 +87,7 @@ struct SettingsView: View {
                 .labelsHidden()
                 .frame(width: 143)
             }
-            choices
+            sessionSelection
             switchRow(
                 localized("Select with pointer movement", "移动指针选择应用"),
                 isOn: $preferences.pointerEnabled)
@@ -128,18 +128,7 @@ struct SettingsView: View {
         .frame(minHeight: 390)
     }
 
-    @ViewBuilder private var choices: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            switchRow(localized("Choose individual windows", "选择应用窗口"), isOn: $preferences.windowSelection)
-            Text(
-                localized(
-                    "Use ↑ ↓ to choose a window, or click the count and then a title.",
-                    "按 ↑ ↓ 选窗口，或先点圆心的窗口数，再点标题切换。")
-            )
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+    @ViewBuilder private var sessionSelection: some View {
         VStack(alignment: .leading, spacing: 6) {
             switchRow(
                 localized("Choose ChatGPT sessions", "选择 ChatGPT 会话"), isOn: $preferences.chatGPTSessions)
@@ -152,14 +141,14 @@ struct SettingsView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
-        if (preferences.windowSelection || preferences.chatGPTSessions) && !preferences.hasAccessibility
+        if preferences.chatGPTSessions && !preferences.hasAccessibility
             && preferences.failure != .accessibility
         {
             VStack(alignment: .leading, spacing: 6) {
                 Text(
                     localized(
-                        "Allow Accessibility to choose windows or sessions. App switching still works.",
-                        "选择窗口或会话需要辅助功能权限。未授权时仍可切换应用。"))
+                        "Allow Accessibility to choose ChatGPT sessions. App switching still works.",
+                        "选择 ChatGPT 会话需要辅助功能权限。未授权时仍可切换应用。"))
                 Button(localized("Enable Accessibility…", "允许辅助功能…")) {
                     preferences.requestAccessibility()
                 }

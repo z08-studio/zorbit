@@ -2,9 +2,9 @@ import AppKit
 import OrbitCore
 
 /// Drawing and hit testing use the same dimensions, in flipped dial coordinates.
-struct WindowDial {
+struct SessionDial {
     let layout: OrbitLayout
-    let picker: WindowPicker
+    let picker: SessionPicker
     var scale: CGFloat { min(1, layout.core / 75) }
     var center: CGPoint { layout.center }
     var countButton: CGRect {
@@ -35,49 +35,26 @@ struct WindowDial {
     }
 }
 
-extension WindowPicker {
+extension SessionPicker {
     func label(at index: Int) -> String {
-        if !rows[index].title.isEmpty { return rows[index].title }
-        switch rows[index].target {
-        case .session(let i): return localized("Session \(i + 1)", "会话 \(i + 1)")
-        case .window(let i): return localized("Window \(i + 1)", "窗口 \(i + 1)")
-        }
+        let title = rows[index].title
+        return title.isEmpty ? localized("Session \(index + 1)", "会话 \(index + 1)") : title
     }
 
     var announcement: String {
         guard let selected else {
-            if sessionCount > 0 {
-                let windows = count - sessionCount
-                let sessions = sessionCount == 1 ? "1 session" : "\(sessionCount) sessions"
-                let items =
-                    localized(sessions, "\(sessionCount) 个会话")
-                    + (windows > 0 ? localized(", \(windows) windows", "，\(windows) 个窗口") : "")
-                return items + localized(". Use up or down to choose.", "，按上下键选择。")
-            }
-            return localized("\(count) windows. Use up or down to choose.", "\(count) 个窗口，按上下键选择。")
+            let sessions = count == 1 ? "1 session" : "\(count) sessions"
+            return localized("\(sessions). Use up or down to choose.", "\(count) 个会话，按上下键选择。")
         }
-        let row = rows[selected]
-        var state = row.isMinimized ? localized(", minimized", "，已最小化") : ""
-        if sessionCount > 0 {
-            switch row.target {
-            case .window: state = localized(", window", "，窗口") + state
-            case .session:
-                state = row.isWorking ? localized(", working", "，运行中") : localized(", session", "，会话")
-            }
-        }
+        let state = rows[selected].isWorking ? localized(", working", "，运行中") : localized(", session", "，会话")
         let number = localized("\(selected + 1) of \(count)", "第 \(selected + 1) 个，共 \(count) 个")
         return "\(label(at: selected))\(state), \(number)"
-    }
-
-    var countSymbol: String {
-        if sessionCount == 0 { return "macwindow.on.rectangle" }
-        return sessionCount == count ? "bubble.left.and.bubble.right" : "list.bullet.rectangle"
     }
 }
 
 extension DialRenderer {
-    func paintWindowCount(_ g: CGContext, picker: WindowPicker, layout: OrbitLayout, highContrast: Bool) {
-        let dial = WindowDial(layout: layout, picker: picker)
+    func paintSessionCount(_ g: CGContext, picker: SessionPicker, layout: OrbitLayout, highContrast: Bool) {
+        let dial = SessionDial(layout: layout, picker: picker)
         let rect = dial.countButton
         let radius = rect.height / 2
         let pill = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
@@ -92,7 +69,7 @@ extension DialRenderer {
         }
         let size = 12 * dial.scale
         drawSymbol(
-            picker.countSymbol, at: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.midY),
+            "bubble.left.and.bubble.right", at: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.midY),
             size: size, color: .white)
         title(
             "\(picker.count)", in: g, center: CGPoint(x: rect.midX - rect.width * 0.04, y: rect.midY),
@@ -102,12 +79,12 @@ extension DialRenderer {
             width: rect.width * 0.33, size: size, highContrast: highContrast, small: true)
     }
 
-    func paintWindows(
-        _ g: CGContext, picker: WindowPicker, layout: OrbitLayout, app: String, highlight: Ink,
+    func paintSessions(
+        _ g: CGContext, picker: SessionPicker, layout: OrbitLayout, app: String, highlight: Ink,
         highContrast: Bool
     ) {
         guard let selected = picker.selected else { return }
-        let dial = WindowDial(layout: layout, picker: picker)
+        let dial = SessionDial(layout: layout, picker: picker)
         let r = layout.core, center = layout.center
         let size = min(15, max(12, r * 0.125)) * dial.scale
         let dark = NSColor(srgbRed: 0.025, green: 0.06, blue: 0.11, alpha: 1)
@@ -131,55 +108,24 @@ extension DialRenderer {
                     g.fillPath()
                 }
                 let padding: CGFloat = 8 * dial.scale
-                let numberWidth = max(size * 1.4, CGFloat(String(picker.count).count) * size * 0.62)
-                let number = CGRect(
-                    x: rect.minX + padding, y: rect.minY, width: numberWidth, height: rect.height)
-                let titleX = number.maxX + 3 * dial.scale
-                let entry = picker.rows[index]
+                let icon = CGRect(
+                    x: rect.minX + padding, y: rect.minY, width: size * 1.4, height: rect.height)
+                let titleX = icon.maxX + 3 * dial.scale
                 let titleRect = CGRect(
-                    x: titleX, y: rect.minY,
-                    width: rect.maxX - padding - titleX - (entry.isMinimized ? size * 1.35 : 0),
-                    height: rect.height)
-                if picker.sessionCount > 0 {
-                    let symbol =
-                        switch entry.target {
-                        case .window: "macwindow"
-                        case .session: entry.isWorking ? "waveform" : "bubble.left"
-                        }
-                    let accent = active ? Ink(0x106750) : Ink(0x75E5BF)
-                    let color =
-                        entry.isWorking && !highContrast ? NSColor(cgColor: accent.cg()) ?? text : text
-                    drawSymbol(
-                        symbol, at: CGPoint(x: number.midX, y: number.midY), size: size * 0.92, color: color)
-                } else {
-                    drawLine(
-                        "\(index + 1)", in: number,
-                        font: .monospacedDigitSystemFont(ofSize: size * 0.82, weight: .medium),
-                        color: text.withAlphaComponent(highContrast ? 1 : 0.65))
-                }
+                    x: titleX, y: rect.minY, width: rect.maxX - padding - titleX, height: rect.height)
+                let working = picker.rows[index].isWorking
+                let accent = active ? Ink(0x106750) : Ink(0x75E5BF)
+                let color = working && !highContrast ? NSColor(cgColor: accent.cg()) ?? text : text
+                drawSymbol(
+                    working ? "waveform" : "bubble.left", at: CGPoint(x: icon.midX, y: icon.midY),
+                    size: size * 0.92, color: color)
                 let font = NSFont.systemFont(ofSize: size, weight: active ? .semibold : .regular)
-                let full = picker.label(at: index)
-                // Keep the same label while the highlight changes its font weight.
-                let width = (full as NSString).size(withAttributes: [
-                    .font: NSFont.systemFont(ofSize: size, weight: .semibold)
-                ]).width
-                drawLine(
-                    width > titleRect.width ? entry.shortTitle ?? full : full, in: titleRect,
-                    font: font, color: text)
-                if entry.isMinimized {
-                    drawSymbol(
-                        "minus.circle", at: CGPoint(x: rect.maxX - padding - size / 2, y: rect.midY),
-                        size: size * 0.88, color: text)
-                }
+                drawLine(picker.label(at: index), in: titleRect, font: font, color: text)
             }
-            let row = picker.rows[selected]
             let position = "\(selected + 1) / \(picker.count)"
-            let footer: String
-            if row.isWorking {
-                footer = localized("Working", "运行中") + "  ·  " + position
-            } else {
-                footer = row.isMinimized ? localized("Minimized", "已最小化") : position
-            }
+            let footer =
+                picker.rows[selected].isWorking
+                ? localized("Working", "运行中") + "  ·  " + position : position
             title(
                 footer, in: g, center: CGPoint(x: center.x, y: center.y + r * 0.69),
                 width: r * 1.12, size: min(12, size * 0.91), highContrast: highContrast, small: true)

@@ -44,7 +44,7 @@ figcaption{margin:10px auto 0;text-align:center;line-height:1.6}
 .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
 .steps p,.keys p{font-size:15px}
 #paper img{display:block;width:min(100%,840px);height:auto;margin:20px auto 0;border-radius:14px}
-#windows img,#sessions img{display:block;width:min(100%,792px);height:auto;margin:28px auto 0;filter:drop-shadow(0 8px 10px #18222c22)}
+#sessions img{display:block;width:min(100%,792px);height:auto;margin:28px auto 0;filter:drop-shadow(0 8px 10px #18222c22)}
 #order .steps img{display:block;width:min(100%,274px);height:auto;margin:0 auto 20px;filter:drop-shadow(0 8px 10px #18222c22)}
 #order .steps h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #order .steps small{font-size:14px;font-weight:500;color:var(--warm);font-variant-numeric:tabular-nums}
@@ -80,7 +80,7 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
  .lead{margin-bottom:18px}
  .plate{width:min(330px,94%);margin-top:10px}
  .steps,.keys{gap:18px;margin-top:20px}
- #windows img,#sessions img{width:min(100%,320px);aspect-ratio:1;object-fit:cover;object-position:right}
+ #sessions img{width:min(100%,320px);aspect-ratio:1;object-fit:cover;object-position:right}
  #order .steps{gap:32px}
  #order .steps img{width:min(80%,245px)}
  .footnote{max-width:32em}
@@ -93,7 +93,7 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
 <body id="top">
 <header>
   <div class="identity"><img src="../Design/Proofs/Icon.png" alt="">zOrbit</div>
-  <nav aria-label="使用指南"><a href="#start">安装</a><a href="#keys">操作</a><a href="#windows">窗口</a><a href="#sessions">会话</a><a href="#order">排序</a><a href="#help">设置</a></nav>
+  <nav aria-label="使用指南"><a href="#start">安装</a><a href="#keys">操作</a><a href="#sessions">会话</a><a href="#order">排序</a><a href="#help">设置</a></nav>
 </header>
 <main>
 <section class="hero" aria-labelledby="headline">
@@ -143,44 +143,30 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
     <div><h3>向前与向后</h3><p>按住 Option，轻按 Tab 顺时针走一格，按 Shift Tab 反向选择。每次唤起时确定顺序，按住期间图标不会重新排列。</p></div>
     <div><h3>指向任意一格</h3><p>把指针移向图标所在的扇区，松键或点击确认。圆心有一小块防误触区。只用键盘时，可在设置中关闭指针移动选取。</p></div>
     <div><h3>跨页选择</h3><p>应用多时圆盘自动分页。Tab 可以跨过最后一格。指针放在盘面上滚动，或按 Page Up、Page Down，能切换到另一页的相近方向。</p></div>
-    <div><h3>辨认光与图标</h3><p>看圆心的亮边、图标旁的短弧和下方的应用名。同一应用的多个窗口只占一格。顶部样张可以对比一天中的光线和不同日期的构图。</p></div>
+    <div><h3>辨认光与图标</h3><p>看圆心的亮边、图标旁的短弧和下方的应用名。每个应用只占一格。顶部样张可以对比一天中的光线和不同日期的构图。</p></div>
   </div>
 </section>
 <section id="paper">
   <h2>看圆环外的两道水纹</h2>
-  <p class="more">默认使用「青山入墨」。按住 Option，用 Tab 从 Safari 移到 zTodo，稍停一会儿。选中框和应用名立即更新，山景保持不动。两道同心水纹向外散开，约两秒后消失。连按时只保留最后一组水纹，展开窗口列表时水纹停止。</p>
+  <p class="more">默认使用「青山入墨」。按住 Option，用 Tab 从 Safari 移到 zTodo，稍停一会儿。选中框和应用名立即更新，山景保持不动。两道同心水纹向外散开，约两秒后消失。连按时只保留最后一组水纹，展开会话列表时水纹停止。</p>
   <details>
     <summary>看「青山入墨」切换动效</summary>
     <img src="Images/zOrbit.webp" width="1680" height="861" alt="在 Safari 和 zTodo 之间来回切换。山景保持不动，圆盘外浮现两圈水纹，逐渐向外散去。">
   </details>
   <p class="more">在「设置 → 圆心图案」里，还可以选择「纸雕日蚀」或「每日风景」。前者在选中另一个应用时折出新的纸形，后者随日期和时间改变构图与光线。开启 macOS 的「减少动态效果」后，水纹关闭，纸形和亮边直接切换。</p>
 </section>
-<section id="windows">
-  <h2>在同一个应用里选窗口</h2>
-  <p class="more">在菜单栏打开「设置 → 选择应用窗口」，并允许 zOrbit 使用辅助功能。这项功能默认关闭。不开启或未授权，仍可照常切换应用。</p>
-  <figure>
-    <img src="../Design/Proofs/WindowSelection.png" alt="Safari 有三个窗口。展开列表后，第二行 zOrbit · GitHub 已选中，第三行带减号的窗口已最小化。">
-    <figcaption>同一个 Safari 图标，按一次 ↓ 就选到第二个窗口。松开 Option 确认。</figcaption>
-  </figure>
-  <div class="keys">
-    <div><h3>用键盘选</h3><p>按住 Option，用 Tab 选到 Safari。看到窗口数后按 ↑ 或 ↓ 循环选择，只有两个窗口时按一次就能切到另一个。Tab 和左右键仍然选应用，Esc 取消整次切换。</p></div>
-    <div><h3>用鼠标选</h3><p>点击窗口数展开列表，再点标题切换。也可以在圆心滚动，松开 Option 确认。带减号的窗口已最小化，确认后 zOrbit 会尝试恢复它。</p></div>
-  </div>
-  <p class="more">应用提供两个或更多普通窗口时才会显示数量。浏览器标签页不会单独列出。只有展开列表时才会读取窗口标题，标题不会保存。直接松开 Option 或轻按快切，仍按原来的方式回到应用。</p>
-  <p class="more">如果两个 Chrome 窗口分处不同桌面或全屏空间，zOrbit 还会核对主窗口和焦点窗口。对最近五分钟内见过的窗口，zOrbit 会在确认它仍然存在后再列出。Chrome 从未提供给辅助功能的窗口仍可能看不到。</p>
-</section>
 <section id="sessions">
   <h2>直接回到 ChatGPT 里的任务</h2>
-  <p class="more">在「设置 → 选择 ChatGPT 会话」中开启这项功能，允许 zOrbit 使用辅助功能，并展开 ChatGPT 桌面端侧栏。会话选择默认关闭，可以单独开启。</p>
+  <p class="more">在「设置 → 选择 ChatGPT 会话」中开启这项功能，允许 zOrbit 使用辅助功能，并展开 ChatGPT 桌面端侧栏。会话选择默认关闭。</p>
   <figure>
     <img src="../Design/Proofs/SessionSelection.png" alt="ChatGPT 有五条示例会话。展开后，第一行 Run tests 已选中，波形表示任务正在运行。">
     <figcaption>按住 Option，用 Tab 选中 ChatGPT，再按一次 ↓ 选中运行中的任务。松开 Option 确认。</figcaption>
   </figure>
   <div class="keys">
-    <div><h3>看图标找任务</h3><p>圆心最多列出八条会话。带波形的运行中任务排在前面，气泡代表普通会话。如果同时开启窗口选择，多个原生窗口会排在会话后面。</p></div>
+    <div><h3>看图标找任务</h3><p>圆心最多列出八条会话。带波形的运行中任务排在前面，气泡代表普通会话。</p></div>
     <div><h3>只想切回应用</h3><p>不选会话，直接松开 Option 即可。想换一条会话，可以按 ↑ 或 ↓、在圆心滚动，或直接点标题。按 Esc 取消整次切换。</p></div>
   </div>
-  <p class="more">zOrbit 只在选中 ChatGPT 时读取侧栏中的会话标题和运行状态，不读取对话正文，也不保存标题。侧栏关闭或无法访问时，仍可切换应用和窗口。</p>
+  <p class="more">zOrbit 只在选中 ChatGPT 时读取侧栏中的会话标题和运行状态，不读取对话正文，也不保存标题。侧栏关闭或无法访问时，仍可正常切换应用。</p>
 </section>
 <section id="order">
   <h2>从备忘录切到 Safari，要按几次 Tab？</h2>
@@ -217,7 +203,7 @@ footer{padding:23px 0 38px;flex-wrap:wrap;gap:12px}
   </div>
 </section>
 </main>
-<footer><span>z08 studio　/　zOrbit 1.5.0</span><span>macOS 14 及以上 · Apple 芯片和 Intel Mac</span><a href="#top">回到顶部 ↑</a></footer>
+<footer><span>z08 studio　/　zOrbit 1.6.0</span><span>macOS 14 及以上 · Apple 芯片和 Intel Mac</span><a href="#top">回到顶部 ↑</a></footer>
 <script>
 const pictures = Array.from(document.querySelectorAll('.plate img'))
 const controls = Array.from(document.querySelectorAll('.controls button'))

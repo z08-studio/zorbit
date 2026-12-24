@@ -127,11 +127,11 @@ let CGWindowListCopyWindowInfo: (CGWindowListOption, CGWindowID) -> CFArray? = {
         w.visit(ember)
         let other = get()
         precondition(other.target.app === extra)
-        precondition(list.instances(of: other.target).map(\.app) == [extra, dune])
+        precondition(other.items.filter { $0.id == other.target.item.id }.count == 1)
         w.remove(extra)
         precondition(!list.bringForward(other.target))
         precondition(get().target.app === dune)
-        precondition(list.instances(of: get().target).map(\.app) == [dune])
+        precondition(get().items.map(\.id) == other.items.map(\.id))
         list.switchOrder = .fixed
         let stable = get().items.map(\.name)
         w.visit(pine)

@@ -44,7 +44,7 @@ public final class DialRenderer {
     public func draw(
         in g: CGContext, items: [OrbitItem], layout: OrbitLayout, selected: Int,
         edition: Edition, scale: CGFloat = 2, highContrast: Bool = false,
-        solid: Bool = false, includeLight: Bool = true, windows: WindowPicker? = nil
+        solid: Bool = false, includeLight: Bool = true, sessions: SessionPicker? = nil
     ) {
         guard items.count == layout.count, items.indices.contains(selected) else { return }
         let item = items[selected]
@@ -57,7 +57,7 @@ public final class DialRenderer {
 
         paintBackground(
             g, layout: layout, item: item, selected: selected, edition: edition, scale: scale,
-            highContrast: highContrast, solid: solid, windows: windows)
+            highContrast: highContrast, solid: solid, sessions: sessions)
         if includeLight {
             paintLight(
                 g, layout: layout, selected: selected, angle: layout.angle(of: selected), color: item.color,
@@ -68,21 +68,21 @@ public final class DialRenderer {
             g, items: items, layout: layout, selected: selected, highlight: highlight,
             highContrast: highContrast)
 
-        if let windows, windows.selected != nil {
-            paintWindows(
-                g, picker: windows, layout: layout, app: item.name,
+        if let sessions, sessions.selected != nil {
+            paintSessions(
+                g, picker: sessions, layout: layout, app: item.name,
                 highlight: highlight, highContrast: highContrast)
             return
         }
         let multi = layout.pageCount > 1
         let fontSize = min(20, max(15, r * 0.16)) * min(1, r / 66)
-        let titleY = center.y + r * (windows != nil ? (multi ? 0.25 : 0.31) : (multi ? 0.49 : 0.61))
+        let titleY = center.y + r * (sessions != nil ? (multi ? 0.25 : 0.31) : (multi ? 0.49 : 0.61))
         title(
             item.name, in: g, center: CGPoint(x: radius, y: titleY),
-            width: r * (windows != nil ? 1.58 : (multi ? 1.47 : 1.30)), size: fontSize,
+            width: r * (sessions != nil ? 1.58 : (multi ? 1.47 : 1.30)), size: fontSize,
             highContrast: highContrast)
-        if let windows {
-            paintWindowCount(g, picker: windows, layout: layout, highContrast: highContrast)
+        if let sessions {
+            paintSessionCount(g, picker: sessions, layout: layout, highContrast: highContrast)
         }
         if multi {
             title(
@@ -94,7 +94,7 @@ public final class DialRenderer {
 
     private func paintBackground(
         _ g: CGContext, layout: OrbitLayout, item: OrbitItem, selected: Int,
-        edition: Edition, scale: CGFloat, highContrast: Bool, solid: Bool, windows: WindowPicker?
+        edition: Edition, scale: CGFloat, highContrast: Bool, solid: Bool, sessions: SessionPicker?
     ) {
         let center = layout.center, r = layout.core
         let aperture = CGRect(center: center, radius: r)
@@ -131,8 +131,8 @@ public final class DialRenderer {
         }
 
         // A count or page indicator moves the title above the dark foreground.
-        if windows?.selected == nil && (windows != nil || layout.pageCount > 1) {
-            let y = center.y + r * (windows == nil ? 0.49 : 0.25)
+        if sessions?.selected == nil && (sessions != nil || layout.pageCount > 1) {
+            let y = center.y + r * (sessions == nil ? 0.49 : 0.25)
             g.isolated {
                 g.clipCircle(center, r)
                 switch background {
